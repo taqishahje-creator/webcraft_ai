@@ -1,2 +1,2 @@
 # webcraft_ai
-A totally ai backed websit that is used to custom design and get havascripted code immbeding for ui of websites and apps
+A totally ai backed website that is used to custom design and get javascripted  immbeding for ui of websites and apps
