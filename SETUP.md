@@ -78,6 +78,7 @@ Rules of thumb:
 3. Limit embed origins: in `src/container.ts` change `new EmbedService(db, preview)` to pass an allow-list, e.g. `["https://yoursite.com"]`.
 4. Use a shared rate-limit store (Redis) if you run more than one server instance.
 5. Keep `npm audit` clean and keep dependencies updated.
+6. For Vercel's Node runtime, keep TypeScript output set to CommonJS in `tsconfig.json`; do not add `"type": "module"` to `package.json` without also configuring an ESM-compatible build.
 
 ## 7. Troubleshooting
 | Symptom | Fix |
