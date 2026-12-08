@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web-Craft AI – Demo</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--code:#0f172a;--codet:#e2e8f0;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#111a2e;--text:#e5e7eb;--muted:#94a3b8;--line:#22304d;--accent:#60a5fa;--code:#050914;--codet:#cbd5e1;--ok:#4ade80}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#111a2e;--text:#e5e7eb;--muted:#94a3b8;--line:#22304d;--accent:#60a5fa;--code:#050914;--codet:#cbd5e1;--ok:#4ade80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0 0 4px;font-size:1.5rem}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+textarea,select,input[type=text]{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row>*{flex:0 0 auto}.grow{flex:1 1 140px!important}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.chip{background:transparent;color:var(--accent);border:1px solid var(--line);font-weight:500;padding:6px 12px;font-size:.85rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+iframe{width:100%;height:260px;border:1px dashed var(--line);border-radius:10px;background:#fff}
+pre{margin:0;background:var(--code);color:var(--codet);padding:12px;border-radius:10px;overflow:auto;max-height:260px;font-size:.78rem}
+ol{list-style:none;margin:0;padding:0}
+li.step{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+li.step:last-child{border:0}
+.n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--line);color:var(--muted);text-align:center;font-size:.75rem;line-height:22px}
+li.done .n{background:var(--ok);color:#fff}
+.tag{margin-left:auto;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.pat{color:var(--accent);font-weight:600}
+label.c{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:6px;padding:0;background:none}
+.err{color:#dc2626;margin-top:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Web-Craft AI</h1>
+  <p class="sub">Describe a UI component. The page runs the same pipeline as the backend, using a mock AI so it works offline.</p>
+
+  <div class="card">
+    <h2>Prompt</h2>
+    <textarea id="prompt" rows="2" placeholder="e.g. a dark signup form with name, email and password"></textarea>
+    <div class="row" id="chips"></div>
+    <div class="row">
+      <select id="type" class="grow" aria-label="Component type">
+        <option value="">Auto-detect type</option><option>FORM</option><option>NAVBAR</option><option>THEME</option><option>ANIMATION</option>
+      </select>
+      <button id="go">Generate</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h2>Preview <span id="ptype" class="tag"></span></h2>
+      <iframe id="frame" sandbox title="Component preview"></iframe>
+      <div class="row">
+        <label class="c">Primary <input type="color" id="cp" value="#2563eb"></label>
+        <label class="c">Background <input type="color" id="cb" value="#ffffff"></label>
+        <label class="c">Radius <input type="range" id="cr" min="0" max="24" value="8"></label>
+      </div>
+    </div>
+    <div class="card"><h2>Pipeline</h2><ol id="steps"></ol></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h2>ComponentSpec (JSON)</h2><pre id="spec">Press Generate</pre></div>
+    <div class="card"><h2>Prompt built by PromptBuilder</h2><pre id="built">Press Generate</pre></div>
+  </div>
+</main>
+
+<script>
+/* ---- ComponentTypeRouter ---- */
+const KEYWORDS=[["FORM",/\b(form|input|signup|login|contact)\b/i],["NAVBAR",/\b(nav|navbar|menu|header)\b/i],["ANIMATION",/\b(animat|transition|motion)\w*/i],["THEME",/\b(theme|palette|colou?rs?|dark mode)\b/i]];
+const RULES={FORM:"Include fields (name, label, type, required) and a submit button label.",NAVBAR:"Include brand, links (label, href) and an optional CTA button.",THEME:"Focus on color palette, typography and spacing tokens.",ANIMATION:"Include target, trigger, duration (ms), easing and keyframes."};
+const selectType=(t,x)=>{if(x)return x;const m=KEYWORDS.find(([,r])=>r.test(t));if(!m)throw new Error("Could not determine component type; please specify one.");return m[0]};
+
+/* ---- PromptBuilder (builder pattern: chained steps, validation only in build) ---- */
+class PromptBuilder{
+  forRequest(t){this.req=t.trim();return this} forComponent(t){this.type=t;return this} withStyle(s){this.style=s;return this}
+  build(){if(!this.req||!this.type)throw new Error("PromptBuilder: request and type are required");
+    return ["You are a UI component specification generator. Respond ONLY with JSON.","Component type: "+this.type,"Rules: "+RULES[this.type],this.style?"Style preferences: "+this.style:"","User request: "+this.req].filter(Boolean).join("\n\n")}
+}
+
+/* ---- MockProvider (a Strategy; the prompt drives the output) ---- */
+const MockProvider={generate(prompt,userText){
+  const type=/Component type: (\w+)/.exec(prompt)[1], t=userText.toLowerCase();
+  const dark=/dark|night/.test(t), color=/green/.test(t)?"#16a34a":/red/.test(t)?"#dc2626":/orange/.test(t)?"#ea580c":/purple|violet/.test(t)?"#7c3aed":"#2563eb";
+  const theme={primaryColor:color,backgroundColor:dark?"#111827":"#ffffff",borderRadius:/sharp|square/.test(t)?"2px":/round/.test(t)?"20px":"10px",fontFamily:"Inter, system-ui, sans-serif"};
+  let props;
+  if(type==="FORM"){const f=[];if(/signup|register/.test(t)||/name/.test(t))f.push({name:"name",label:"Full name",type:"text",required:true});
+    f.push({name:"email",label:"Email",type:"email",required:true});
+    if(/login|signup|password|register/.test(t)||f.length<2)f.push({name:"password",label:"Password",type:"password",required:true});
+    if(/contact|message/.test(t))f.push({name:"message",label:"Message",type:"text",required:false});
+    props={fields:f,submitLabel:/signup|register/.test(t)?"Create account":/contact/.test(t)?"Send message":"Sign in"}}
+  else if(type==="NAVBAR")props={brand:"Web-Craft",links:[{label:"Home",href:"#"},{label:"Features",href:"#"},{label:"Pricing",href:"#"},{label:"Contact",href:"#"}]};
+  else if(type==="ANIMATION")props={target:".card",trigger:"load",durationMs:/slow/.test(t)?1200:/fast/.test(t)?250:600,easing:"ease-out"};
+  else props={tokens:{spacing:"8px"}};
+  return JSON.stringify({type,properties:props,theme});
+}};
+
+/* ---- ResponseParser ---- */
+const DEFAULT={primaryColor:"#2563eb",backgroundColor:"#ffffff",borderRadius:"8px",fontFamily:"Inter, sans-serif"};
+const parse=raw=>{try{return JSON.parse(raw.replace(/```json|```/g,"").trim())}catch{throw new Error("Model returned invalid JSON")}};
+const normalize=(d,type)=>({type,properties:d.properties&&typeof d.properties==="object"?d.properties:{},theme:{...DEFAULT,...(d.theme||{})}});
+
+/* ---- Renderers (strategy family) ---- */
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css=t=>`--primary:${t.primaryColor};--bg:${t.backgroundColor};--radius:${t.borderRadius};font-family:${t.fontFamily};`;
+const RENDERERS={
+  FORM:s=>`<form style="${css(s.theme)}background:var(--bg);border-radius:var(--radius);padding:20px;display:grid;gap:12px;max-width:340px;margin:auto">`+
+    (s.properties.fields||[]).map(f=>`<label style="display:grid;gap:4px;font-size:13px;color:${isDark(s.theme.backgroundColor)?"#e5e7eb":"#334155"}">${esc(f.label||f.name)}<input name="${esc(f.name)}" type="${esc(f.type||"text")}" ${f.required?"required":""} style="padding:9px;border:1px solid #94a3b8;border-radius:var(--radius)"></label>`).join("")+
+    `<button type="button" style="background:var(--primary);color:#fff;border:0;border-radius:var(--radius);padding:10px;font-weight:600">${esc(s.properties.submitLabel||"Submit")}</button></form>`,
+  NAVBAR:s=>`<nav style="${css(s.theme)}background:var(--primary);color:#fff;border-radius:var(--radius);padding:12px 18px;display:flex;gap:18px;align-items:center"><strong style="margin-right:auto">${esc(s.properties.brand)}</strong>`+
+    (s.properties.links||[]).map(l=>`<a href="#" style="color:#fff;text-decoration:none;font-size:14px">${esc(l.label)}</a>`).join("")+`</nav>`,
+  THEME:s=>`:root{--primary:${s.theme.primaryColor};--bg:${s.theme.backgroundColor};--radius:${s.theme.borderRadius};--font:${s.theme.fontFamily}}`,
+  ANIMATION:s=>`${esc(s.properties.target||".animated")}{animation:wc-anim ${Number(s.properties.durationMs||400)}ms ${esc(s.properties.easing||"ease")} 1}\n@keyframes wc-anim{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`
+};
+function isDark(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<128}
+
+/* ---- PreviewService (context of the renderer strategy) ---- */
+function createPreview(spec){
+  const out=RENDERERS[spec.type](spec), t=spec.theme;
+  // THEME / ANIMATION produce CSS, so wrap them in a small sample card to make them visible.
+  const sample=`<div class="card" style="font-family:${t.fontFamily};background:${t.backgroundColor};color:${isDark(t.backgroundColor)?"#fff":"#0f172a"};border-radius:${t.borderRadius};padding:22px;max-width:320px;margin:auto;border:2px solid ${t.primaryColor}"><h3 style="margin:0 0 6px;color:${t.primaryColor}">Sample card</h3><p style="margin:0 0 12px;font-size:14px">Styled with the generated tokens.</p><button style="background:${t.primaryColor};color:#fff;border:0;border-radius:${t.borderRadius};padding:8px 14px">Action</button></div>`;
+  const body=spec.type==="THEME"||spec.type==="ANIMATION"?`<style>${out}</style>${sample}`:out;
+  return `<!doctype html><body style="margin:0;padding:16px;display:grid;place-items:center;min-height:100vh;background:#f1f5f9;font-family:system-ui">${body}</body>`;
+}
+
+/* ---- GenerationService (facade) ---- */
+const $=id=>document.getElementById(id);
+const STEPS=[["Validate prompt","SchemaValidator"],["Route type + schema","ComponentTypeRouter"],["Build prompt","Builder"],["Call AI provider","Strategy / Adapter"],["Parse + normalise","ResponseParser"],["Render preview","Strategy (renderer)"]];
+let spec=null;
+function mark(n){$("steps").innerHTML=STEPS.map(([a,b],i)=>`<li class="step ${i<n?"done":""}"><span class="n">${i<n?"✓":i+1}</span><span>${a}</span><span class="tag"><span class="pat">${b}</span></span></li>`).join("")}
+function generateComponent(text,explicit){
+  if(text.trim().length<5)throw new Error("Prompt must be at least 5 characters.");
+  const type=selectType(text,explicit);
+  const prompt=new PromptBuilder().forRequest(text).forComponent(type).build();
+  const raw=MockProvider.generate(prompt,text);
+  return{spec:normalize(parse(raw),type),prompt};
+}
+function show(){
+  $("frame").srcdoc=createPreview(spec);
+  $("spec").textContent=JSON.stringify(spec,null,2);
+  $("ptype").textContent=spec.type;
+  $("cp").value=spec.theme.primaryColor;$("cb").value=spec.theme.backgroundColor;$("cr").value=parseInt(spec.theme.borderRadius)||8;
+}
+$("go").onclick=()=>{
+  $("err").textContent="";
+  try{const r=generateComponent($("prompt").value,$("type").value);spec=r.spec;$("built").textContent=r.prompt;show();mark(6)}
+  catch(e){$("err").textContent=e.message;mark(0)}
+};
+// PreviewService.applyChanges: immutable edit of the theme, then re-render.
+function change(){if(!spec)return;spec={...spec,theme:{...spec.theme,primaryColor:$("cp").value,backgroundColor:$("cb").value,borderRadius:$("cr").value+"px"}};$("frame").srcdoc=createPreview(spec);$("spec").textContent=JSON.stringify(spec,null,2)}
+["cp","cb","cr"].forEach(id=>$(id).oninput=change);
+
+const EXAMPLES=["a login form with email and password","a dark signup form with name, email and password","a green navbar with menu links","a contact form with a message","a purple theme palette","a fast fade-in animation"];
+$("chips").innerHTML=EXAMPLES.map(e=>`<button class="chip">${e}</button>`).join("");
+$("chips").onclick=e=>{if(e.target.classList.contains("chip")){$("prompt").value=e.target.textContent;$("type").value="";$("go").click()}};
+mark(0);$("prompt").value=EXAMPLES[1];$("go").click();
+</script>
+</body>
+</html>
