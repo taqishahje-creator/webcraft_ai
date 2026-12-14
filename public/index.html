@@ -771,16 +771,20 @@
       $("googleLoginButton").disabled=true;
       try {
         if (!window.firebaseAuth) throw new Error("Google sign-in is still loading. Try again in a moment.");
-        const idToken=await window.firebaseAuth.signInWithGoogle();
-        const result=await api("/api/firebase/session","POST",{idToken});
-        if ($("loginDialog").open) $("loginDialog").close();
-        unlockWorkspace(result.email);
-        await loadWorkspace();
+        await window.firebaseAuth.signInWithGoogle();
       } catch(error) {
         $("loginError").textContent=error.message;
-      } finally {
         $("googleLoginButton").disabled=false;
       }
+    });
+    window.addEventListener("firebase-signed-in",async event=>{
+      if ($("loginDialog").open) $("loginDialog").close();
+      unlockWorkspace(event.detail.email);
+      await loadWorkspace();
+    });
+    window.addEventListener("firebase-sign-in-error",event=>{
+      $("loginError").textContent=event.detail;
+      $("googleLoginButton").disabled=false;
     });
     document.querySelectorAll("[data-open-login]").forEach(button=>button.addEventListener("click",()=>$("loginDialog").showModal()));
     $("loginDialog").addEventListener("click",event=>{if(event.target===$("loginDialog"))$("loginDialog").close()});
