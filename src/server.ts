@@ -14,7 +14,7 @@ import { getContainer } from "./container";
 import { DomainError } from "./domain/errors";
 
 const app = express();
-app.use(express.json({ limit: "100kb" })); // reject oversized bodies
+app.use(express.json({ limit: "14mb" })); // bounded JSON upload; 10 MB base64 files plus overhead
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (_req.path.startsWith("/embed/")) res.setHeader("Content-Security-Policy", "frame-ancestors *");
@@ -45,6 +45,7 @@ function rateLimit(maxRequests: number, windowMs: number): RequestHandler {
 }
 
 const ADMIN_COOKIE = "wc_admin_session";
+const FIREBASE_COOKIE = "wc_firebase_session";
 
 /** Wrap async handlers so a rejected promise reaches the error handler. */
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
@@ -59,8 +60,21 @@ function adminTokenOf(req: Request): string | undefined {
   catch { return undefined; }
 }
 
+function firebaseTokenOf(req: Request): string | undefined {
+  const entry = req.headers.cookie?.split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(`${FIREBASE_COOKIE}=`));
+  if (!entry) return undefined;
+  try { return decodeURIComponent(entry.slice(FIREBASE_COOKIE.length + 1)); }
+  catch { return undefined; }
+}
+
 async function sessionOf(req: Request) {
-  const { auth } = await getContainer();
+  const { auth, firebaseAuth } = await getContainer();
+  const firebaseSession = await firebaseAuth.verifySession(firebaseTokenOf(req));
+  if (firebaseSession) {
+    const user = await (await getContainer()).db.findUser(firebaseSession.userId);
+    if (user) return firebaseSession;
+  }
   return auth.verifySession(adminTokenOf(req));
 }
 
@@ -87,6 +101,154 @@ app.post("/api/admin/logout", (_req, res) => {
   res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`);
   res.status(204).end();
 });
+
+app.post("/api/firebase/session", wrap(async (req, res) => {
+  const { firebaseAuth } = await getContainer();
+  const result = await firebaseAuth.createSession(req.body?.idToken);
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Set-Cookie", `${FIREBASE_COOKIE}=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secure}`);
+  res.json({ authenticated: true, email: result.user.email, name: result.user.name, role: result.user.role ?? "STANDARD_USER" });
+}));
+
+app.post("/api/firebase/logout", (_req, res) => {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `${FIREBASE_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`);
+  res.status(204).end();
+});
+
+app.get("/api/firebase/session", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { db } = await getContainer();
+  const user = await db.findUser(session.userId);
+  if (!user) throw new Error("Firebase user was not found.");
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ authenticated: true, email: user.email, name: user.name, role: user.role ?? "STANDARD_USER" });
+}));
+
+// ---------- Invite-only account foundation ----------
+app.post("/api/invitations", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { invitations } = await getContainer();
+  const appBaseUrl = process.env.APP_BASE_URL ?? `${req.protocol}://${req.get("host")}`;
+  const result = await invitations.create(session, req.body?.email, appBaseUrl);
+  res.status(201).json({
+    id: result.invitation.id,
+    email: result.invitation.email,
+    expiresAt: result.invitation.expiresAt,
+    status: result.invitation.status,
+    // The real email provider will receive this link. It is not stored in logs.
+    link: process.env.NODE_ENV === "test" ? result.link : undefined,
+  });
+}));
+
+app.get("/api/invitations", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { invitations } = await getContainer();
+  res.json(await invitations.list(session));
+}));
+
+app.post("/api/invitations/:id/revoke", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { invitations } = await getContainer();
+  await invitations.revoke(session, req.params.id);
+  res.status(204).end();
+}));
+
+app.post("/api/invitations/accept", wrap(async (req, res) => {
+  const { invitations } = await getContainer();
+  const user = await invitations.accept(
+    req.body?.token,
+    req.body?.name,
+    req.body?.externalIdentityId ?? ""
+  );
+  res.status(201).json({ id: user.id, email: user.email, role: user.role });
+}));
+
+app.post("/api/account/export-delete", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { invitations } = await getContainer();
+  const result = await invitations.exportAndDelete(session);
+  res.json(result);
+}));
+
+// ---------- Requirements analysis workflow ----------
+app.post("/api/requirements/projects", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  res.status(201).json(await requirements.createProject(
+    session,
+    req.body?.title,
+    req.body?.inputText,
+    req.body?.consentRecorded === true
+  ));
+}));
+
+app.get("/api/requirements/projects", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  res.json(await requirements.listProjects(session));
+}));
+
+app.post("/api/requirements/projects/:id/files", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { db, documents } = await getContainer();
+  const project = await db.findRequirementsProject(req.params.id);
+  if (!project) return res.status(404).json({ error: "Requirements project was not found.", code: "NOT_FOUND" });
+  if (project.ownerId !== session.userId) return res.status(403).json({ error: "You do not own this requirements project.", code: "FORBIDDEN" });
+  const files = req.body?.files;
+  if (!Array.isArray(files)) return res.status(400).json({ error: "files must be an array.", code: "VALIDATION" });
+  if (files.length > 3) return res.status(400).json({ error: "A maximum of 3 files is allowed per analysis.", code: "VALIDATION" });
+  const extracted = [];
+  for (const file of files) {
+    extracted.push(await documents.extract(file.fileName, file.contentBase64));
+  }
+  const separator = project.inputText.trim() ? "\n\n" : "";
+  await db.saveRequirementsProject({
+    ...project,
+    inputText: `${project.inputText}${separator}${extracted.map((file) => `SOURCE FILE: ${file.fileName}\n${file.text}`).join("\n\n")}`,
+    updatedAt: new Date(),
+  });
+  res.json({ files: extracted.map((file) => ({ fileName: file.fileName, pageCount: file.pageCount, textLength: file.text.length })) });
+}));
+
+app.post("/api/requirements/projects/:id/analyze", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  res.json(await requirements.analyzeProject(session, req.params.id));
+}));
+
+app.get("/api/requirements/projects/:id", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  const items = await requirements.analyzeProject(session, req.params.id);
+  const projects = await requirements.listProjects(session);
+  const project = projects.find((candidate) => candidate.id === req.params.id);
+  if (!project) return res.status(404).json({ error: "Requirements project was not found.", code: "NOT_FOUND" });
+  res.json({ project, requirements: items });
+}));
+
+app.put("/api/requirements/projects/:projectId/requirements/:requirementId", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  res.json(await requirements.updateRequirement(session, req.params.projectId, req.params.requirementId, req.body));
+}));
+
+app.delete("/api/requirements/projects/:id", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  await requirements.deleteProject(session, req.params.id);
+  res.status(204).end();
+}));
+
+app.get("/api/requirements/projects/:id/export.csv", wrap(async (req, res) => {
+  const session = await sessionOf(req);
+  const { requirements } = await getContainer();
+  const csv = await requirements.csv(session, req.params.id);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="requirements-${req.params.id}.csv"`);
+  res.send(csv);
+}));
 
 // ---------- AI: generate a spec + preview (not saved yet) ----------
 app.post("/api/generate", rateLimit(Number(process.env.GENERATE_LIMIT_PER_MIN ?? 10), 60_000), wrap(async (req, res) => {
@@ -184,7 +346,7 @@ app.use((_req, res) => res.status(404).json({ error: "Not found", code: "NOT_FOU
 
 // ---------- Central error handler: DomainError.code -> HTTP status ----------
 const STATUS: Record<string, number> = {
-  VALIDATION: 400, UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404, PARSE: 502, AI_PROVIDER: 502,
+  VALIDATION: 400, UNAUTHORIZED: 401, FORBIDDEN: 403, NOT_FOUND: 404, PARSE: 502, AI_PROVIDER: 502, SERVICE_UNAVAILABLE: 503,
 };
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof DomainError) return res.status(STATUS[err.code] ?? 500).json({ error: err.message, code: err.code });

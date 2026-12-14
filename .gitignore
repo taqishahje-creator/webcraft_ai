@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Private provider credentials; never commit downloaded key files.
+docs/webcraft-ai-secrets/
+*firebase-adminsdk*.json
+
 # Dependencies
 node_modules/
 

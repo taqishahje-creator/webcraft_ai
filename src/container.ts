@@ -28,6 +28,11 @@ import { GenerationService } from "./services/GenerationService";
 import { TemplateService } from "./services/TemplateService";
 import { AdminAuthService } from "./services/AdminAuthService";
 import { DesignStarterService } from "./services/DesignStarterService";
+import { InvitationService } from "./services/InvitationService";
+import { RequirementsService } from "./services/RequirementsService";
+import { UserRole } from "./domain/enums";
+import { DocumentExtractionService } from "./services/DocumentExtractionService";
+import { FirebaseAuthService } from "./services/FirebaseAuthService";
 
 const ADMIN_USER_ID = "000000000000000000000001";
 
@@ -48,6 +53,8 @@ export async function buildContainer(env = process.env) {
     id: ADMIN_USER_ID,
     name: "WebCraft Admin",
     email: adminAuth.email,
+    role: UserRole.PLATFORM_ADMIN,
+    dataRetention: "USER_CONTROLLED",
     createdAt: new Date(),
   });
   // Strategy: real Gemini if GEMINI_API_KEY is set, otherwise the offline mock.
@@ -61,7 +68,16 @@ export async function buildContainer(env = process.env) {
   const renderers = new RendererRegistry();
   const preview = new PreviewService(renderers);
   const auth = new AuthService(db, async (token) =>
-    adminAuth.isValidSession(token) ? { userId: ADMIN_USER_ID } : null
+    adminAuth.isValidSession(token) ? { userId: ADMIN_USER_ID, role: UserRole.PLATFORM_ADMIN } : null
+  );
+  const invitations = new InvitationService(db, auth);
+  const requirements = new RequirementsService(db, auth);
+  const documents = new DocumentExtractionService();
+  const firebaseAuth = new FirebaseAuthService(
+    db,
+    env.FIREBASE_PROJECT_ID,
+    env.FIREBASE_SERVICE_ACCOUNT_JSON,
+    env.FIREBASE_SERVICE_ACCOUNT_FILE
   );
 
   // --- Facades exposed to the API layer ---
@@ -73,6 +89,10 @@ export async function buildContainer(env = process.env) {
     preview,
     auth,
     adminAuth,
+    invitations,
+    requirements,
+    documents,
+    firebaseAuth,
     db,
   };
 }

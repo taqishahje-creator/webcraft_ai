@@ -9,7 +9,7 @@
  * ObjectId: the domain does not know MongoDB exists.
  * ============================================================================
  */
-import { ComponentType, TemplateStatus, Visibility } from "./enums";
+import { ComponentType, InvitationStatus, RequirementStatus, RequirementType, TemplateStatus, UserRole, Visibility } from "./enums";
 
 /** Visual design tokens applied to every generated component (diagram: ThemeConfig). */
 export interface ThemeConfig {
@@ -35,6 +35,9 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  role?: UserRole;
+  externalIdentityId?: string;
+  dataRetention?: "USER_CONTROLLED";
   createdAt: Date;
 }
 
@@ -70,4 +73,48 @@ export interface UsageSummary {
 /** Identity of the logged-in caller, produced by AuthService. */
 export interface Session {
   userId: string;
+  role?: UserRole;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  tokenHash: string;
+  status: InvitationStatus;
+  expiresAt: Date;
+  createdBy: string;
+  acceptedUserId?: string;
+  createdAt: Date;
+}
+
+export interface RequirementSource {
+  fileName?: string;
+  filePage?: number;
+  excerpt: string;
+}
+
+export interface RequirementItem {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string;
+  type: RequirementType;
+  status: RequirementStatus;
+  confidence: number;
+  uncertainty: string[];
+  sources: RequirementSource[];
+  storyPoints?: number;
+  storyPointReason?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface RequirementsProject {
+  id: string;
+  ownerId: string;
+  title: string;
+  inputText: string;
+  consentRecorded: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }

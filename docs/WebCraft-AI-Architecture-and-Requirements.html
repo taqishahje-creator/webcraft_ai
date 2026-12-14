@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebCraft AI | Architecture, Design & Requirements</title>
+<style>
+  :root {
+    --ink: #17243b;
+    --muted: #596a84;
+    --blue: #1769aa;
+    --cyan: #39b7c8;
+    --paper: #ffffff;
+    --wash: #eff5fb;
+    --line: #d7e1ed;
+    --green: #15765b;
+    --amber: #9a5d00;
+    --red: #a63d49;
+  }
+  * { box-sizing: border-box; }
+  html { background: #e8eef5; color: var(--ink); font: 10pt/1.48 "Aptos", "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; }
+  .page {
+    position: relative;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 12px auto;
+    padding: 17mm 17mm 19mm;
+    overflow: hidden;
+    background: var(--paper);
+    box-shadow: 0 8px 34px #14233a20;
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+  .page::after {
+    content: attr(data-page);
+    position: absolute;
+    right: 17mm;
+    bottom: 9mm;
+    color: #7d8ca1;
+    font-size: 8pt;
+    letter-spacing: .06em;
+  }
+  .eyebrow { color: var(--blue); font-size: 8pt; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+  h1, h2, h3, h4, p { margin-top: 0; }
+  h1 { margin-bottom: 12px; font-size: 29pt; line-height: 1.04; letter-spacing: -.045em; }
+  h2 { margin: 0 0 10px; font-size: 20pt; line-height: 1.12; letter-spacing: -.035em; }
+  h3 { margin: 0 0 6px; font-size: 12pt; }
+  h4 { margin: 0 0 5px; font-size: 10pt; }
+  p { margin-bottom: 9px; color: var(--muted); }
+  .lead { max-width: 62ch; font-size: 12pt; line-height: 1.55; }
+  .topline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 23px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .topline span:last-child { color: #8795a7; font-size: 8pt; }
+  .footer-label { position: absolute; bottom: 9mm; left: 17mm; color: #8a97a8; font-size: 8pt; }
+  .cover { display: flex; flex-direction: column; justify-content: space-between; padding-top: 22mm; background: radial-gradient(ellipse at 86% 16%, #70d7e440 0, transparent 34%), linear-gradient(145deg,#f9fcff,#eaf3fb 70%,#e0eff8); }
+  .cover::before { content: ""; position: absolute; top: 0; right: 0; width: 47mm; height: 100%; background: repeating-linear-gradient(180deg,#17243b 0 8mm,#f3f6fa 8mm 16mm); opacity: .055; }
+  .cover-mark { display: inline-flex; gap: 8px; align-items: center; color: var(--blue); font-size: 10pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .cover-mark i { width: 12px; height: 12px; display: inline-block; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 5px #39b7c822; }
+  .cover-title { max-width: 145mm; margin-top: 37mm; }
+  .cover-title h1 { max-width: 140mm; font-size: 36pt; }
+  .cover-title p { max-width: 125mm; font-size: 14pt; }
+  .cover-meta { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; max-width: 160mm; padding-top: 15px; border-top: 1px solid #b9c9d8; }
+  .cover-meta b { display: block; margin-bottom: 3px; color: var(--ink); font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; }
+  .cover-meta span { color: var(--muted); font-size: 9pt; }
+  .callout { margin: 12px 0; padding: 11px 13px; border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; background: var(--wash); }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.warn { border-color: #d48b1f; background: #fff7e8; }
+  .callout.good { border-color: var(--green); background: #eef9f4; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }
+  .card { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+  .card.tint { background: linear-gradient(145deg,#f6fbff,#eef5fb); }
+  .card p:last-child { margin-bottom: 0; }
+  .small { font-size: 8.5pt; }
+  .tiny { font-size: 7.5pt; }
+  .muted { color: var(--muted); }
+  .tag { display: inline-block; margin: 2px 3px 2px 0; padding: 2px 7px; border-radius: 99px; background: #e8f2fb; color: #245c88; font-size: 7.3pt; font-weight: 700; }
+  .tag.ok { background: #e8f6ef; color: var(--green); }
+  .tag.partial { background: #fff4df; color: var(--amber); }
+  .tag.gap { background: #fbecee; color: var(--red); }
+  table { width: 100%; margin: 10px 0; border-collapse: collapse; font-size: 8.1pt; line-height: 1.35; }
+  th { padding: 7px 7px; background: #eaf2f9; color: #223b5b; text-align: left; vertical-align: top; }
+  td { padding: 6px 7px; border-bottom: 1px solid var(--line); vertical-align: top; color: #485a72; }
+  tr:nth-child(even) td { background: #fbfdff; }
+  td:first-child { color: var(--ink); font-weight: 700; }
+  ul, ol { margin: 5px 0 9px; padding-left: 18px; color: var(--muted); }
+  li { margin: 3px 0; }
+  .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin: 12px 0; counter-reset: step; }
+  .step { position: relative; min-height: 58px; padding: 9px 9px 8px 33px; border: 1px solid var(--line); border-radius: 8px; background: #fafdff; color: var(--muted); font-size: 8pt; }
+  .step::before { counter-increment: step; content: counter(step); position: absolute; left: 9px; top: 9px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--blue); color: white; font-size: 8pt; font-weight: 800; }
+  .diagram { width: 100%; margin: 10px 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfdff; }
+  .diagram svg { display: block; width: 100%; height: auto; }
+  .diagram figcaption { padding: 5px 10px 8px; color: #73839a; font-size: 7.5pt; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 7px 0; color: var(--muted); font-size: 7.5pt; }
+  .legend i { width: 10px; height: 10px; margin-right: 4px; display: inline-block; border-radius: 3px; vertical-align: -1px; }
+  .code { padding: 7px 9px; border-radius: 6px; background: #12223a; color: #dceaf8; font: 8pt/1.45 Consolas, monospace; }
+  .source-list { columns: 2; column-gap: 22px; }
+  .source-list li { break-inside: avoid; font-size: 8pt; }
+  .uml-note { padding: 7px 9px; border-radius: 6px; background: #f1f6fb; color: #62728a; font-size: 7.5pt; }
+  .statusline { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 7pt; font-weight: 800; }
+  .implemented { background: #e8f6ef; color: #12664e; }
+  .partial-status { background: #fff4df; color: #8e5600; }
+  .planned { background: #fbecee; color: #963c46; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    html { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .page { width: 210mm; height: 297mm; min-height: 297mm; margin: 0; box-shadow: none; }
+    figure, table, .card, .callout, .grid2, .grid3 { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<section class="page cover" data-page="01 / 14">
+  <div class="cover-mark"><i></i> WebCraft AI</div>
+  <div class="cover-title">
+    <div class="eyebrow">Software architecture & requirements dossier</div>
+    <h1>From natural-language ideas to polished interface previews.</h1>
+    <p>A detailed guide to the implemented system: its architecture, design decisions, patterns, classes and interfaces, requirements, UML class model, and activity flows.</p>
+    <span class="tag">TypeScript</span><span class="tag">Express</span><span class="tag">AI-assisted UI generation</span><span class="tag">Pattern-based architecture</span>
+  </div>
+  <div class="cover-meta">
+    <div><b>Prepared from</b><span>Current repository and supplied project references</span></div>
+    <div><b>System snapshot</b><span>December 2026</span></div>
+    <div><b>Purpose</b><span>Technical explanation and traceability</span></div>
+  </div>
+  <div class="footer-label">Architecture • design decisions • requirements • UML</div>
+</section>
+
+<section class="page" data-page="02 / 14">
+  <div class="topline"><span class="eyebrow">01 / Executive overview</span><span>Product scope and system boundary</span></div>
+  <h2>What WebCraft AI is</h2>
+  <p class="lead">WebCraft AI is a browser-based UI design studio backed by a TypeScript/Express service. An administrator describes an interface in ordinary language; the service infers a supported output type, asks an interchangeable AI provider for a typed design specification, validates it, and renders a standalone HTML/CSS preview.</p>
+  <div class="grid2">
+    <article class="card tint"><h3>What it currently does</h3><ul><li>Infers complete page, focused component, form, navbar, theme, or animation requests.</li><li>Generates structured specifications through Gemini or an offline mock provider.</li><li>Renders responsive previews, including page imagery, motion, and design treatments.</li><li>Lets the administrator refine designs, explore page/component starters, and preview across device widths.</li><li>Saves, versions, publishes, and embeds templates; tracks generation credits and token totals.</li></ul></article>
+    <article class="card"><h3>What it is not</h3><ul><li>It does not generate arbitrary application source code. It generates data against a finite schema and renders it using trusted renderer classes.</li><li>Generated login/contact forms are visual prototypes; their sample submit behavior does not authenticate users or persist submissions.</li><li>It is not the NLP requirements-classification or Agile-effort-estimation platform described in one research specification.</li><li>PostgreSQL, general public accounts, registration, and production-grade shared rate limiting are not implemented.</li></ul></article>
+  </div>
+  <div class="callout warn"><h4>Read the status labels carefully</h4><p>Requirements in this report are separated into implemented behavior, partial behavior, and unimplemented aspirations. The supplied documents include proposals such as PostgreSQL, JWT-based registration, NLP requirement classification, a sub-2.5-second generation SLA, and 99.9% availability; those are not established by the current source code or its tests.</p></div>
+  <h3>Primary actor and trust boundaries</h3>
+  <div class="steps">
+    <div class="step"><b>Administrator</b><br>One environment-configured account signs in and uses private studio functions.</div>
+    <div class="step"><b>External providers</b><br>Gemini receives prompts when configured; Unsplash hosts selected preview images.</div>
+    <div class="step"><b>Public visitor</b><br>Can view published public catalogs and embed content; cannot edit private templates.</div>
+    <div class="step"><b>Persistence</b><br>MongoDB is optional; without it, data lives only in process memory.</div>
+  </div>
+  <div class="callout good"><p><b>System boundary:</b> browser UI → Express HTTP API → application services → AI, rendering, and persistence interfaces. Provider-specific SDK calls and database-driver operations are isolated behind adapters.</p></div>
+</section>
+
+<section class="page" data-page="03 / 14">
+  <div class="topline"><span class="eyebrow">02 / Functional requirements</span><span>FR catalog, implementation status</span></div>
+  <h2>Functional requirements</h2>
+  <p>The table translates the present product behavior into testable requirements. “Implemented” refers to code paths in the current repository, not a production deployment guarantee.</p>
+  <table>
+    <thead><tr><th style="width:10%">ID</th><th style="width:38%">Requirement</th><th style="width:32%">Primary implementation</th><th style="width:20%">Status / evidence</th></tr></thead>
+    <tbody>
+      <tr><td>FR-01</td><td>Accept a natural-language design prompt and infer an output type without requiring the user to select a type.</td><td><code>ComponentTypeRouter</code>, <code>GenerationService</code>, <code>POST /api/generate</code></td><td><span class="statusline implemented">IMPLEMENTED</span><br>Keyword scoring and prompt-inference tests.</td></tr>
+      <tr><td>FR-02</td><td>Support pages, focused UI components, forms, navigation bars, themes, and animations.</td><td><code>ComponentType</code>, six schemas, six renderer strategies</td><td><span class="statusline implemented">IMPLEMENTED</span><br>All types have renderer coverage.</td></tr>
+      <tr><td>FR-03</td><td>Return a normalized design specification and a renderable HTML preview; reject invalid prompts/specifications.</td><td><code>ResponseParser</code>, <code>SchemaValidator</code>, <code>PreviewService</code></td><td><span class="statusline implemented">IMPLEMENTED</span><br>Validation and renderer tests.</td></tr>
+      <tr><td>FR-04</td><td>Allow a user to sign in as the configured administrator and check or end that session.</td><td><code>AdminAuthService</code>, <code>AuthService</code>, admin API routes</td><td><span class="statusline implemented">IMPLEMENTED</span><br>Single administrator only; no registration.</td></tr>
+      <tr><td>FR-05</td><td>Save generated specifications as private drafts; list, retrieve, update, and delete owned templates.</td><td><code>TemplateService</code>, <code>DatabaseService</code>, template API routes</td><td><span class="statusline implemented">IMPLEMENTED</span><br>Ownership checked for private writes.</td></tr>
+      <tr><td>FR-06</td><td>Keep a specification snapshot when a template is created or its design specification changes.</td><td><code>TemplateService.snapshot()</code>, template-version repository methods</td><td><span class="statusline implemented">IMPLEMENTED</span><br>Version 1 and repository behavior tested.</td></tr>
+      <tr><td>FR-07</td><td>Publish/unpublish owned templates and list only public, published templates through public endpoints.</td><td><code>TemplateService</code>, <code>EmbedService</code>, public API</td><td><span class="statusline implemented">IMPLEMENTED</span><br>Public visibility/status filters.</td></tr>
+      <tr><td>FR-08</td><td>Render a published public template as a shareable HTML page or embed response.</td><td><code>EmbedService</code>, <code>GET /embed/:id</code>, <code>GET /api/embed/:id</code></td><td><span class="statusline implemented">IMPLEMENTED</span><br>Default origin policy is broad; see NFR-02.</td></tr>
+      <tr><td>FR-09</td><td>Provide curated page and component starters with previews and studio refinement actions.</td><td><code>DesignStarterService</code>, starter API, browser studio</td><td><span class="statusline implemented">IMPLEMENTED</span><br>10 catalog entries: 4 page, 6 component.</td></tr>
+      <tr><td>FR-10</td><td>Track provider-reported input/output tokens, generation count, and credits per user.</td><td><code>GenerationService</code>, <code>DatabaseService.recordUsage()</code>, <code>GET /api/usage</code></td><td><span class="statusline implemented">IMPLEMENTED</span><br>One credit per successful generation.</td></tr>
+      <tr><td>FR-11</td><td>Offer durable persistence across deployment instances and restarts.</td><td>Mongo repository exists; memory repository is default without URI.</td><td><span class="statusline partial-status">PARTIAL</span><br>Durability requires configured MongoDB.</td></tr>
+      <tr><td>FR-12</td><td>Analyze requirements using NLP, classify FR/NFR, detect ambiguity/conflict, and estimate Agile effort from historical data.</td><td>No corresponding application module or endpoint.</td><td><span class="statusline planned">NOT IMPLEMENTED</span><br>Research/specification concept only.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><p><b>UI workflows:</b> the studio supports design prompts and follow-up refinement; the template workspace provides page/component starters, preview, Use/Edit/Rename actions, and library/publication flows. Rename aliases are browser-local. In-memory chat history is cleared on reload or when starting a new thread.</p></div>
+</section>
+
+<section class="page" data-page="04 / 14">
+  <div class="topline"><span class="eyebrow">03 / Non-functional requirements</span><span>Quality attributes, targets and evidence</span></div>
+  <h2>Quality requirements & operational reality</h2>
+  <table>
+    <thead><tr><th style="width:10%">ID</th><th style="width:29%">Quality requirement</th><th style="width:30%">Evidence in the implementation</th><th style="width:31%">Gap / verification needed</th></tr></thead>
+    <tbody>
+      <tr><td>NFR-01</td><td><b>Security:</b> private template actions require authenticated ownership; secrets are environment supplied.</td><td>Signed HMAC session token; HttpOnly, SameSite=Strict cookie; Secure in production; service-level ownership checks.</td><td>Use strong unique secrets; review deployment configuration, logs, dependency advisories, and credential rotation.</td></tr>
+      <tr><td>NFR-02</td><td><b>Security:</b> untrusted prompt/model data must not become arbitrary executable markup or unsafe CSS.</td><td>HTML escaping, constrained theme values, safe image host checks, animation selector/easing/duration allowlists, request body limit.</td><td>Embed CORS and frame ancestor behavior allow all origins by default. Restrict origins and perform a security review before public launch.</td></tr>
+      <tr><td>NFR-03</td><td><b>Abuse resistance:</b> limit costly login and AI generation requests.</td><td>In-process per-IP rate limits: 5 login attempts per 15 min and 10 generation requests/min by default.</td><td>Memory-local limits reset on cold start and are not shared across instances; replace with a shared store for scaled production.</td></tr>
+      <tr><td>NFR-04</td><td><b>Maintainability:</b> isolate business use cases from provider SDKs, database driver, and render algorithms.</td><td>Facades, interfaces, adapters, repository contract, registry, typed domain model, dependency injection.</td><td>Keep public contracts and documentation synchronized as feature types grow.</td></tr>
+      <tr><td>NFR-05</td><td><b>Reliability:</b> transient generation/provider failures should not silently produce a success-shaped result.</td><td>One retry for parse/provider errors; typed domain errors; centralized Express error handling.</td><td>No live-provider reliability test, outage budget, or end-to-end availability measurement is established.</td></tr>
+      <tr><td>NFR-06</td><td><b>Responsive usability:</b> generated previews should adapt to viewport and provide reduced-motion behavior.</td><td>Responsive renderer CSS, desktop/tablet/mobile preview modes, reduced-motion CSS in generated pages/forms/animations.</td><td>Browser/assistive-technology compatibility and accessibility audits are not reported by the test suite.</td></tr>
+      <tr><td>NFR-07</td><td><b>Persistence:</b> saved work and usage should survive restarts and multiple instances.</td><td>MongoDB adapter supports persisted records when configured.</td><td>Default in-memory repository loses state and is instance-local. Mongo connection and deployment config are operator requirements.</td></tr>
+      <tr><td>NFR-08</td><td><b>Performance and availability:</b> generation latency and uptime should meet agreed service levels.</td><td>No measured performance or availability SLO in source/tests.</td><td>Reference spec proposes &lt;2.5 s generation and 99.9% uptime; treat both as unverified targets, not achieved guarantees.</td></tr>
+      <tr><td>NFR-09</td><td><b>Testability:</b> core business workflows should be testable without live AI/database credentials.</td><td>Built-in Node test runner; fake AI strategies; in-memory repository; 22 focused tests reported in current project history.</td><td>Tests do not substitute for production deployment checks, live Mongo/Gemini tests, load tests, or cross-browser QA.</td></tr>
+      <tr><td>NFR-10</td><td><b>Portability:</b> run on supported Node.js and serve static interface assets alongside API.</td><td>TypeScript/Node project and Express application; current deployment issue traced to ESM/CommonJS mismatch and tsconfig changed to CommonJS output.</td><td>Verify the Vercel build artifact and runtime after redeployment; static asset behavior is host-dependent.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><h4>Reference targets are not test results</h4><p>The NLP/Agile specification contains example SLAs and security expectations. This application does not currently run a requirements classifier, historical-effort ML estimator, uptime monitor, or latency benchmark. Do not present those figures as verified capabilities.</p></div>
+  <p class="small"><b>Non-functional measurement plan:</b> record p50/p95 generation latency by provider; establish a load-test profile; verify cookie and ownership controls; test escaping and renderer allowlists; exercise cold starts and database outages; run keyboard/accessibility and responsive browser checks.</p>
+</section>
+
+<section class="page" data-page="05 / 14">
+  <div class="topline"><span class="eyebrow">04 / Architecture</span><span>Layers, dependencies and runtime composition</span></div>
+  <h2>Layered architecture</h2>
+  <p>The design follows a layered, dependency-inverted structure. Express is the transport boundary; application services coordinate use cases; domain contracts describe the data; provider, renderer, and persistence implementations are replaceable infrastructure.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 470" role="img" aria-label="WebCraft AI layered architecture diagram">
+      <defs><marker id="arrow-a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#62758e"/></marker></defs>
+      <rect x="15" y="16" width="730" height="438" rx="14" fill="#f4f8fc" stroke="#d7e1ed"/>
+      <text x="35" y="43" font-size="15" font-weight="700" fill="#17243b">Browser studio / public embed</text>
+      <text x="35" y="63" font-size="11" fill="#596a84">public/index.html • prompts, starter gallery, device preview, library and usage UI</text>
+      <rect x="38" y="82" width="684" height="48" rx="9" fill="#e1effa" stroke="#b8d3e8"/>
+      <text x="58" y="103" font-size="13" font-weight="700" fill="#245c88">Express HTTP boundary — src/server.ts</text>
+      <text x="58" y="120" font-size="10" fill="#596a84">Routes • cookie/session extraction • rate limits • JSON parsing • domain-error mapping</text>
+      <rect x="38" y="148" width="684" height="78" rx="9" fill="#e9f6f2" stroke="#b7dfd1"/>
+      <text x="58" y="169" font-size="13" font-weight="700" fill="#17634f">Application services / use cases</text>
+      <rect x="58" y="181" width="150" height="30" rx="6" fill="#fff" stroke="#c8ddd6"/><text x="69" y="200" font-size="10" fill="#17243b">GenerationService</text>
+      <rect x="220" y="181" width="132" height="30" rx="6" fill="#fff" stroke="#c8ddd6"/><text x="232" y="200" font-size="10" fill="#17243b">TemplateService</text>
+      <rect x="364" y="181" width="132" height="30" rx="6" fill="#fff" stroke="#c8ddd6"/><text x="377" y="200" font-size="10" fill="#17243b">AuthService</text>
+      <rect x="508" y="181" width="186" height="30" rx="6" fill="#fff" stroke="#c8ddd6"/><text x="520" y="200" font-size="10" fill="#17243b">Preview / Embed / Starters</text>
+      <rect x="38" y="244" width="684" height="73" rx="9" fill="#f3effb" stroke="#d2c5e8"/>
+      <text x="58" y="266" font-size="13" font-weight="700" fill="#60428b">Domain contracts and validation</text>
+      <text x="58" y="287" font-size="11" fill="#596a84">ComponentSpec • Template • Session • UsageSummary • ComponentType • DomainError • SchemaValidator</text>
+      <text x="58" y="304" font-size="10" fill="#596a84">The domain uses string IDs and typed data; it does not depend on MongoDB-specific objects.</text>
+      <rect x="38" y="335" width="216" height="91" rx="9" fill="#fff6e8" stroke="#e9d4ad"/>
+      <text x="54" y="357" font-size="12" font-weight="700" fill="#8a5a10">AI generation</text>
+      <text x="54" y="378" font-size="10" fill="#596a84">AIProvider contract</text><text x="54" y="395" font-size="10" fill="#596a84">GeminiProvider / MockProvider</text><text x="54" y="412" font-size="10" fill="#596a84">Router • Builder • Parser</text>
+      <rect x="272" y="335" width="216" height="91" rx="9" fill="#eaf4fb" stroke="#bfd8eb"/>
+      <text x="288" y="357" font-size="12" font-weight="700" fill="#245c88">HTML rendering</text>
+      <text x="288" y="378" font-size="10" fill="#596a84">RendererRegistry</text><text x="288" y="395" font-size="10" fill="#596a84">Page / Form / Card / Navbar</text><text x="288" y="412" font-size="10" fill="#596a84">Theme / Animation strategies</text>
+      <rect x="506" y="335" width="216" height="91" rx="9" fill="#eff6f0" stroke="#c9ddca"/>
+      <text x="522" y="357" font-size="12" font-weight="700" fill="#366a3d">Persistence</text>
+      <text x="522" y="378" font-size="10" fill="#596a84">DatabaseService contract</text><text x="522" y="395" font-size="10" fill="#596a84">MongoDatabaseService</text><text x="522" y="412" font-size="10" fill="#596a84">InMemoryDatabaseService</text>
+      <path d="M380 130 V145" stroke="#62758e" stroke-width="2" marker-end="url(#arrow-a)"/>
+      <path d="M380 226 V241" stroke="#62758e" stroke-width="2" marker-end="url(#arrow-a)"/>
+      <path d="M380 317 V329" stroke="#62758e" stroke-width="2" marker-end="url(#arrow-a)"/>
+      <text x="633" y="335" font-size="8" fill="#7c8ba0">chosen in container.ts</text>
+      <text x="35" y="447" font-size="9" fill="#7c8ba0">Solid arrows show request/dependency direction; concrete implementations are selected in the composition root.</text>
+    </svg>
+    <figcaption>Figure 1. Runtime layers and the three main replaceable infrastructure seams: AI, rendering, and persistence.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h3>Composition root</h3><p class="small"><code>buildContainer()</code> in <code>src/container.ts</code> chooses Gemini vs mock based on <code>GEMINI_API_KEY</code>, and MongoDB vs memory based on <code>MONGODB_URI</code>. Services are constructed with interfaces and shared helpers.</p></div>
+    <div class="card"><h3>Request lifecycle</h3><p class="small">The server parses input, applies middleware, authenticates protected requests, invokes a facade, serializes the result, and maps known domain errors to HTTP status codes. Static assets are under <code>public/</code>.</p></div>
+  </div>
+</section>
+
+<section class="page" data-page="06 / 14">
+  <div class="topline"><span class="eyebrow">05 / Core design flow</span><span>Generation, normalization and rendering</span></div>
+  <h2>AI is a specification supplier, not the renderer</h2>
+  <p class="lead">The model returns structured data; trusted local code validates and renders that data. This separation limits provider coupling and gives the application a deterministic boundary for testing, sanitization, and preview layout.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 300" role="img" aria-label="AI design generation and HTML rendering pipeline">
+      <defs><marker id="arrow-b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#637890"/></marker></defs>
+      <rect x="15" y="15" width="730" height="270" rx="12" fill="#fbfdff" stroke="#d7e1ed"/>
+      <g font-family="Arial" text-anchor="middle">
+        <rect x="28" y="72" width="102" height="58" rx="8" fill="#e1effa" stroke="#b8d3e8"/><text x="79" y="96" font-size="11" font-weight="700" fill="#245c88">User prompt</text><text x="79" y="114" font-size="9" fill="#596a84">validate input</text>
+        <rect x="151" y="72" width="108" height="58" rx="8" fill="#e9f6f2" stroke="#b7dfd1"/><text x="205" y="96" font-size="11" font-weight="700" fill="#17634f">Type router</text><text x="205" y="114" font-size="9" fill="#596a84">intent + schema</text>
+        <rect x="280" y="72" width="105" height="58" rx="8" fill="#fff6e8" stroke="#e9d4ad"/><text x="332" y="96" font-size="11" font-weight="700" fill="#8a5a10">PromptBuilder</text><text x="332" y="114" font-size="9" fill="#596a84">rules + style + schema</text>
+        <rect x="406" y="72" width="106" height="58" rx="8" fill="#fff6e8" stroke="#e9d4ad"/><text x="459" y="96" font-size="11" font-weight="700" fill="#8a5a10">AIProvider</text><text x="459" y="114" font-size="9" fill="#596a84">Gemini or mock</text>
+        <rect x="533" y="72" width="99" height="58" rx="8" fill="#f3effb" stroke="#d2c5e8"/><text x="582" y="96" font-size="11" font-weight="700" fill="#60428b">Parse + validate</text><text x="582" y="114" font-size="9" fill="#596a84">ComponentSpec</text>
+        <rect x="653" y="72" width="78" height="58" rx="8" fill="#eaf4fb" stroke="#bfd8eb"/><text x="692" y="96" font-size="11" font-weight="700" fill="#245c88">Render</text><text x="692" y="114" font-size="9" fill="#596a84">HTML preview</text>
+      </g>
+      <path d="M130 101 H147 M259 101 H276 M385 101 H402 M512 101 H529 M632 101 H649" stroke="#637890" stroke-width="2" marker-end="url(#arrow-b)"/>
+      <rect x="90" y="178" width="244" height="66" rx="8" fill="#f1f6fb" stroke="#d7e1ed"/>
+      <text x="106" y="200" font-size="11" font-weight="700" fill="#17243b">Transient failure path</text><text x="106" y="219" font-size="9" fill="#596a84">Parse/provider errors retry once; input validation failures do not call AI.</text>
+      <path d="M581 132 V161 H334 V174" fill="none" stroke="#9a5d00" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-b)"/>
+      <rect x="387" y="178" width="276" height="66" rx="8" fill="#eef9f4" stroke="#b7dfd1"/>
+      <text x="403" y="200" font-size="11" font-weight="700" fill="#17634f">Usage and response</text><text x="403" y="219" font-size="9" fill="#596a84">Token counts (including retries) are recorded after successful generation; preview and usage return to browser.</text>
+      <path d="M692 132 V160 H663 V174" fill="none" stroke="#637890" stroke-width="1.5" marker-end="url(#arrow-b)"/>
+      <text x="30" y="268" font-size="9" fill="#7c8ba0">GenerationService orchestrates the flow; renderer strategies are selected by ComponentType through RendererRegistry.</text>
+    </svg>
+    <figcaption>Figure 2. Generation pipeline and failure handling. The UI output is an HTML/CSS prototype generated from a finite type schema.</figcaption>
+  </figure>
+  <div class="grid3">
+    <article class="card"><h3>Intent routing</h3><p class="small">A weighted rule set infers one of six supported types. The model does not decide the trusted output type; the route-selected type is imposed during normalization.</p></article>
+    <article class="card"><h3>Provider isolation</h3><p class="small"><code>GeminiProvider</code> adapts the Google SDK to <code>AIProvider</code>; <code>MockProvider</code> follows that same contract for offline use and tests.</p></article>
+    <article class="card"><h3>Output boundary</h3><p class="small">ResponseParser parses/normalizes data; SchemaValidator checks prompt, spec, theme and template constraints; renderers escape text and constrain certain CSS/URLs.</p></article>
+  </div>
+  <div class="callout"><p><b>Trade-off:</b> a finite schema plus local renderers is safer and more testable than evaluating arbitrary model-generated source, but output variety is bounded by the schema and renderer capabilities.</p></div>
+</section>
+
+<section class="page" data-page="07 / 14">
+  <div class="topline"><span class="eyebrow">06 / UML class diagram</span><span>Core domain, contracts and collaborators</span></div>
+  <h2>UML class and interface model</h2>
+  <p>Diagram concentrates on the stable contracts and central collaboration graph; concrete renderer subclasses and the full repository method list are summarized on the next page. A dashed arrow means “uses/depends on”; a hollow triangle means “implements/extends”.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 570" role="img" aria-label="UML class diagram for WebCraft AI">
+      <defs>
+        <marker id="uml-dep" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#657991" stroke-width="1.3"/></marker>
+        <marker id="uml-gen" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#fbfdff" stroke="#657991" stroke-width="1.3"/></marker>
+      </defs>
+      <rect x="8" y="8" width="744" height="550" rx="12" fill="#fbfdff" stroke="#d7e1ed"/>
+      <g font-family="Arial" font-size="10" fill="#17243b">
+        <rect x="25" y="30" width="188" height="63" rx="5" fill="#e1effa" stroke="#a9c8e1"/>
+        <text x="119" y="48" text-anchor="middle" font-weight="700">Express HTTP Layer</text><line x1="25" y1="55" x2="213" y2="55" stroke="#a9c8e1"/><text x="35" y="72">server.ts routes / middleware</text><text x="35" y="86">calls application facades</text>
+        <rect x="274" y="30" width="202" height="63" rx="5" fill="#e9f6f2" stroke="#acd4c6"/>
+        <text x="375" y="48" text-anchor="middle" font-weight="700">GenerationService</text><line x1="274" y1="55" x2="476" y2="55" stroke="#acd4c6"/><text x="284" y="72">+ generateWithUsage(req)</text><text x="284" y="86">+ handleFailure(err, attempt)</text>
+        <rect x="526" y="30" width="202" height="63" rx="5" fill="#e9f6f2" stroke="#acd4c6"/>
+        <text x="627" y="48" text-anchor="middle" font-weight="700">TemplateService</text><line x1="526" y1="55" x2="728" y2="55" stroke="#acd4c6"/><text x="536" y="72">+ create / update / publish</text><text x="536" y="86">+ preview / delete / list</text>
+        <rect x="25" y="145" width="184" height="75" rx="5" fill="#fff6e8" stroke="#e6d0a6"/>
+        <text x="117" y="164" text-anchor="middle" font-weight="700" font-style="italic">AIProvider «interface»</text><line x1="25" y1="171" x2="209" y2="171" stroke="#e6d0a6"/><text x="35" y="190">+ generateStructuredOutput(req)</text><text x="35" y="205">: Promise&lt;StructuredOutputResult&gt;</text>
+        <rect x="25" y="250" width="184" height="54" rx="5" fill="#fff" stroke="#e6d0a6"/><text x="117" y="272" text-anchor="middle" font-weight="700">GeminiProvider</text><text x="117" y="290" text-anchor="middle">implements AIProvider</text>
+        <rect x="25" y="324" width="184" height="54" rx="5" fill="#fff" stroke="#e6d0a6"/><text x="117" y="346" text-anchor="middle" font-weight="700">MockProvider</text><text x="117" y="364" text-anchor="middle">implements AIProvider</text>
+        <rect x="274" y="145" width="202" height="75" rx="5" fill="#f3effb" stroke="#d0c3e5"/>
+        <text x="375" y="164" text-anchor="middle" font-weight="700">ComponentTypeRouter</text><line x1="274" y1="171" x2="476" y2="171" stroke="#d0c3e5"/><text x="284" y="190">+ selectComponentType(prompt)</text><text x="284" y="205">+ getSchema(type)</text>
+        <rect x="274" y="240" width="202" height="75" rx="5" fill="#f3effb" stroke="#d0c3e5"/>
+        <text x="375" y="259" text-anchor="middle" font-weight="700">ResponseParser</text><line x1="274" y1="266" x2="476" y2="266" stroke="#d0c3e5"/><text x="284" y="285">+ parseResponse(text)</text><text x="284" y="300">+ normalizeOutput(value, type)</text>
+        <rect x="526" y="145" width="202" height="75" rx="5" fill="#f3effb" stroke="#d0c3e5"/>
+        <text x="627" y="164" text-anchor="middle" font-weight="700">SchemaValidator</text><line x1="526" y1="171" x2="728" y2="171" stroke="#d0c3e5"/><text x="536" y="190">+ validateRequest(prompt)</text><text x="536" y="205">+ validateSpecification(spec)</text>
+        <rect x="526" y="240" width="202" height="75" rx="5" fill="#f3effb" stroke="#d0c3e5"/>
+        <text x="627" y="259" text-anchor="middle" font-weight="700" font-style="italic">DatabaseService «interface»</text><line x1="526" y1="266" x2="728" y2="266" stroke="#d0c3e5"/><text x="536" y="285">users • templates • versions</text><text x="536" y="300">usage • connect()</text>
+        <rect x="526" y="333" width="202" height="54" rx="5" fill="#fff" stroke="#acd4c6"/><text x="627" y="355" text-anchor="middle" font-weight="700">MongoDatabaseService</text><text x="627" y="373" text-anchor="middle">implements DatabaseService</text>
+        <rect x="526" y="403" width="202" height="54" rx="5" fill="#fff" stroke="#acd4c6"/><text x="627" y="425" text-anchor="middle" font-weight="700">InMemoryDatabaseService</text><text x="627" y="443" text-anchor="middle">implements DatabaseService</text>
+        <rect x="274" y="343" width="202" height="71" rx="5" fill="#eaf4fb" stroke="#b9d4e8"/>
+        <text x="375" y="361" text-anchor="middle" font-weight="700">PreviewService</text><line x1="274" y1="368" x2="476" y2="368" stroke="#b9d4e8"/><text x="284" y="387">+ createPreview(spec)</text><text x="284" y="402">+ applyChanges(spec, changes)</text>
+        <rect x="274" y="445" width="202" height="64" rx="5" fill="#eaf4fb" stroke="#b9d4e8"/>
+        <text x="375" y="463" text-anchor="middle" font-weight="700" font-style="italic">ComponentRenderer «abstract»</text><line x1="274" y1="470" x2="476" y2="470" stroke="#b9d4e8"/><text x="284" y="489">+ render(spec): string</text><text x="284" y="502"># esc(value); # css(theme)</text>
+        <rect x="25" y="420" width="184" height="88" rx="5" fill="#f7f8fb" stroke="#c9d2de"/>
+        <text x="117" y="439" text-anchor="middle" font-weight="700">ComponentSpec</text><line x1="25" y1="446" x2="209" y2="446" stroke="#c9d2de"/><text x="35" y="465">type: ComponentType</text><text x="35" y="480">properties: Record&lt;string, unknown&gt;</text><text x="35" y="495">theme: ThemeConfig</text>
+        <rect x="526" y="477" width="202" height="56" rx="5" fill="#f7f8fb" stroke="#c9d2de"/>
+        <text x="627" y="496" text-anchor="middle" font-weight="700">Domain models</text><text x="536" y="514">Template • User • Session • UsageSummary</text><text x="536" y="527">TemplateVersion • enums • DomainError</text>
+      </g>
+      <g fill="none" stroke="#657991" stroke-width="1.35">
+        <path d="M213 61 H268" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M213 77 H500 V78 H520" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M374 95 V139" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M376 95 V228" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M476 60 H519 V277" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M476 386 H490 V278 H520" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M375 414 V439" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+        <path d="M117 246 V229 H117 V224" marker-end="url(#uml-gen)"/>
+        <path d="M117 320 V229" marker-end="url(#uml-gen)"/>
+        <path d="M627 329 V316" marker-end="url(#uml-gen)"/>
+        <path d="M627 399 V316" marker-end="url(#uml-gen)"/>
+        <path d="M209 464 H268" marker-end="url(#uml-dep)" stroke-dasharray="5 4"/>
+      </g>
+      <text x="25" y="540" font-size="8" fill="#7c8ba0">Concrete renderers: PageRenderer, ComponentCardRenderer, FormRenderer, NavbarRenderer, ThemeRenderer, AnimationRenderer.</text>
+    </svg>
+    <figcaption>Figure 3. UML class view. Service-to-interface dependencies are intentional; infrastructure implementations satisfy those interfaces.</figcaption>
+  </figure>
+  <div class="uml-note"><b>Multiplicity/ownership:</b> a Template has one owner and a specification; it may have many TemplateVersion snapshots. UsageSummary aggregates one user’s generations. These are domain concepts; Mongo ObjectIds are mapped to plain string IDs at the repository boundary.</div>
+</section>
+
+<section class="page" data-page="08 / 14">
+  <div class="topline"><span class="eyebrow">07 / Classes and interfaces</span><span>Responsibilities and public contracts</span></div>
+  <h2>Class & interface reference</h2>
+  <table>
+    <thead><tr><th style="width:25%">Type / location</th><th style="width:40%">Responsibility</th><th style="width:35%">Key collaboration / contract</th></tr></thead>
+    <tbody>
+      <tr><td><b>AIProvider</b><br><span class="muted">interface · ai/</span></td><td>Vendor-neutral contract for structured-output generation.</td><td>Accepts <code>{prompt, schema}</code>; returns raw text and input/output tokens; provider failures become AIProviderError.</td></tr>
+      <tr><td><b>GeminiProvider</b><br><span class="muted">AI adapter</span></td><td>Translates the internal provider request to the Google GenAI SDK.</td><td>Only source importing <code>@google/genai</code>; token counts use provider metadata with fallback estimates.</td></tr>
+      <tr><td><b>MockProvider</b><br><span class="muted">offline strategy</span></td><td>Returns deterministic structured examples without a key, network, or provider charge.</td><td>Implements the same AIProvider contract for local demos and tests.</td></tr>
+      <tr><td><b>ComponentTypeRouter</b><br><span class="muted">AI pipeline</span></td><td>Infers type by weighted intent keywords and supplies JSON schema.</td><td>Supported enum: PAGE, COMPONENT, FORM, NAVBAR, THEME, ANIMATION.</td></tr>
+      <tr><td><b>PromptBuilder</b><br><span class="muted">AI pipeline</span></td><td>Builds a prompt from stable instructions, type rules, schema, style, and user text.</td><td>Fluent steps; required values are checked at buildPrompt(); no I/O side effects.</td></tr>
+      <tr><td><b>ResponseParser</b><br><span class="muted">AI pipeline</span></td><td>Parses JSON, normalizes provider output into the chosen ComponentSpec.</td><td>Forces expected type and supplies default theme values; malformed JSON becomes ParseError.</td></tr>
+      <tr><td><b>SchemaValidator</b><br><span class="muted">validation/</span></td><td>Centralizes prompt, spec, CSS token, and template validation.</td><td>Rejects undersized/oversized prompts, unsafe color/radius/font strings, invalid enums, and invalid titles.</td></tr>
+      <tr><td><b>GenerationService</b><br><span class="muted">application facade</span></td><td>Orchestrates routing, prompt construction, provider invocation, parsing, validation, and retry.</td><td>Returns specification + usage; retries only ParseError/AIProviderError once by default.</td></tr>
+      <tr><td><b>ComponentRenderer</b><br><span class="muted">abstract strategy</span></td><td>Defines <code>render(spec): string</code> and shared HTML escaping/theme CSS helpers.</td><td>Concrete renderers are selected by type through RendererRegistry; they do not call the AI.</td></tr>
+      <tr><td><b>RendererRegistry</b><br><span class="muted">rendering/</span></td><td>Maps ComponentType to a renderer object.</td><td>Adding a renderer avoids editing PreviewService’s rendering logic.</td></tr>
+      <tr><td><b>PreviewService</b><br><span class="muted">application</span></td><td>Delegates rendering; applies immutable changes and rerenders previews.</td><td>Returns preview HTML alongside the specification.</td></tr>
+      <tr><td><b>DatabaseService</b><br><span class="muted">interface · persistence/</span></td><td>Contract for users, templates, versions, and aggregated usage.</td><td>Returns domain objects, not raw database driver documents.</td></tr>
+      <tr><td><b>MongoDatabaseService</b> / <b>InMemoryDatabaseService</b></td><td>Production-capable Mongo adapter and zero-setup ephemeral adapter.</td><td>Both implement DatabaseService; the composition root chooses the one configured.</td></tr>
+      <tr><td><b>TemplateService</b><br><span class="muted">application facade</span></td><td>Validates, authorizes, saves, versions, publishes, and previews templates.</td><td>New templates are private drafts; edits to specifications create version snapshots.</td></tr>
+      <tr><td><b>AuthService</b> / <b>AdminAuthService</b></td><td>Resolve signed session to a current user; apply owner/public-read rules; verify one configured admin.</td><td>8-hour HMAC session claims; no general user registration or password database.</td></tr>
+      <tr><td><b>EmbedService</b> / <b>DesignStarterService</b></td><td>Read-only publication/render path and curated starter catalog.</td><td>Embed requires PUBLIC + PUBLISHED; starter catalog generates previews without saving.</td></tr>
+    </tbody>
+  </table>
+  <h3>Core domain structures</h3>
+  <div class="grid3">
+    <article class="card"><h4>ComponentSpec</h4><p class="small">type + type-specific <code>properties</code> + ThemeConfig. Shared contract between AI parsing, validation, rendering and persistence.</p></article>
+    <article class="card"><h4>Template</h4><p class="small">id, ownerId, title, componentType, visibility, status, specification, createdAt. Publication is independent of ownership.</p></article>
+    <article class="card"><h4>TemplateVersion</h4><p class="small">Immutable snapshot metadata: templateId, incremented version, specification, createdAt.</p></article>
+  </div>
+</section>
+
+<section class="page" data-page="09 / 14">
+  <div class="topline"><span class="eyebrow">08 / Pattern decisions</span><span>Why these patterns and what they buy</span></div>
+  <h2>Design patterns: applied, not decorative</h2>
+  <table>
+    <thead><tr><th style="width:16%">Pattern</th><th style="width:28%">Participants in this codebase</th><th style="width:28%">Decision / benefit</th><th style="width:28%">Cost / constraint</th></tr></thead>
+    <tbody>
+      <tr><td><b>Facade</b></td><td>GenerationService; TemplateService</td><td>Expose a small use-case API while hiding a multi-step subsystem from routes/UI.</td><td>Facades can become god classes; each keeps bounded collaborators and delegates detail.</td></tr>
+      <tr><td><b>Strategy</b></td><td>AIProvider → GeminiProvider / MockProvider; ComponentRenderer → six renderers</td><td>Swap provider/render algorithm without changing orchestration; enables fakes and offline tests.</td><td>More interfaces/classes and explicit registration; finite type set still needs schema + renderer updates.</td></tr>
+      <tr><td><b>Adapter</b></td><td>GeminiProvider adapts Google GenAI to AIProvider</td><td>Contains vendor-specific request/response shapes and converts provider failures to domain errors.</td><td>Adapter must faithfully preserve supported semantics and provider usage accounting.</td></tr>
+      <tr><td><b>Builder</b></td><td>PromptBuilder; GenerationService acts as director</td><td>Assemble long prompts in readable steps; centralize final required-field validation.</td><td>Builder is mutable while being assembled; create a fresh instance per request.</td></tr>
+      <tr><td><b>Repository</b></td><td>DatabaseService; MongoDatabaseService / InMemoryDatabaseService</td><td>Keep collection names, ObjectIds, query details out of business services; tests run without Mongo.</td><td>Contract must evolve with domain needs; in-memory adapter is deliberately non-durable.</td></tr>
+      <tr><td><b>Dependency injection</b></td><td>buildContainer() composition root</td><td>One place selects concrete implementations; services can be tested with substitutes.</td><td>Startup configuration must be correct and diagnostics must identify chosen implementations.</td></tr>
+      <tr><td><b>Registry / simple factory</b></td><td>RendererRegistry</td><td>Map ComponentType to renderer without branching inside PreviewService.</td><td>New type requires coordinated enum, schema, prompt, renderer, tests, and UI support.</td></tr>
+    </tbody>
+  </table>
+  <h3>Key design decisions</h3>
+  <div class="grid2">
+    <article class="card"><h4>Typed structured output over arbitrary source code</h4><p class="small">Model output follows a JSON schema and is normalized into ComponentSpec. Local renderers produce preview HTML. This bounds the output surface and makes deterministic tests possible, at the cost of limiting generated structure to supported renderer shapes.</p></article>
+    <article class="card"><h4>Use familiar HTML/CSS for previews</h4><p class="small">Preview is a portable standalone HTML string that can be shown in a sandboxed iframe and in public embeds. It avoids requiring a generated React build pipeline for every design.</p></article>
+    <article class="card"><h4>Admin-only identity for current milestone</h4><p class="small">One environment-configured admin account matches the deferred auth/database scope. Signed expiring claims avoid storing server-side sessions but do not provide multi-user account management.</p></article>
+    <article class="card"><h4>Optional integrations reduce setup friction</h4><p class="small">Mock AI and in-memory storage support local demo/test operation. Convenience is intentional, but the memory repository must not be mistaken for production persistence.</p></article>
+  </div>
+  <div class="callout"><p><b>Extension path:</b> add a new model provider by implementing AIProvider and selecting it in buildContainer(); add a new output type by extending ComponentType, router schema, prompt instructions, parser/validator assumptions, renderer registration, and focused tests.</p></div>
+</section>
+
+<section class="page" data-page="10 / 14">
+  <div class="topline"><span class="eyebrow">09 / Activity diagram · FR-01–04</span><span>Prompt-to-preview generation</span></div>
+  <h2>Activity flow: generate and preview a design</h2>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 610" role="img" aria-label="Activity diagram for generation and preview">
+      <defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#637890"/></marker></defs>
+      <rect x="10" y="10" width="740" height="590" rx="12" fill="#fbfdff" stroke="#d7e1ed"/>
+      <rect x="25" y="28" width="215" height="535" rx="10" fill="#f0f7fd" stroke="#c5d9ea"/><text x="42" y="52" font-size="12" font-weight="700" fill="#245c88">Administrator / browser</text>
+      <rect x="270" y="28" width="220" height="535" rx="10" fill="#eff8f4" stroke="#c8e2d6"/><text x="287" y="52" font-size="12" font-weight="700" fill="#17634f">Express / application</text>
+      <rect x="520" y="28" width="215" height="535" rx="10" fill="#fff8eb" stroke="#ecdcb8"/><text x="537" y="52" font-size="12" font-weight="700" fill="#8a5a10">AI / render / persistence</text>
+      <g font-family="Arial" font-size="10" text-anchor="middle">
+        <ellipse cx="132" cy="91" rx="48" ry="19" fill="#17243b"/><text x="132" y="95" fill="#fff">Start</text>
+        <rect x="55" y="129" width="154" height="44" rx="8" fill="#fff" stroke="#b8d3e8"/><text x="132" y="147">Enter design request</text><text x="132" y="161">and optional style</text>
+        <rect x="300" y="129" width="160" height="44" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="380" y="147">POST /api/generate</text><text x="380" y="161">session + rate limit</text>
+        <polygon points="380,193 425,219 380,245 335,219" fill="#fff4df" stroke="#dfbc76"/><text x="380" y="223">Authorized?</text>
+        <rect x="300" y="274" width="160" height="43" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="380" y="292">Validate prompt</text><text x="380" y="306">5–2000 characters</text>
+        <polygon points="380,338 425,364 380,390 335,364" fill="#fff4df" stroke="#dfbc76"/><text x="380" y="368">Valid?</text>
+        <rect x="545" y="274" width="164" height="43" rx="8" fill="#fff" stroke="#ecdcb8"/><text x="627" y="292">Infer type + schema</text><text x="627" y="306">build structured prompt</text>
+        <rect x="545" y="338" width="164" height="43" rx="8" fill="#fff" stroke="#ecdcb8"/><text x="627" y="356">AIProvider generates</text><text x="627" y="370">text + token totals</text>
+        <polygon points="627,396 672,422 627,448 582,422" fill="#fff4df" stroke="#dfbc76"/><text x="627" y="426">Transient error?</text>
+        <rect x="545" y="466" width="164" height="43" rx="8" fill="#fff" stroke="#ecdcb8"/><text x="627" y="484">Parse, normalize, validate</text><text x="627" y="498">ComponentSpec</text>
+        <rect x="300" y="466" width="160" height="43" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="380" y="484">Render preview</text><text x="380" y="498">record usage + credit</text>
+        <rect x="55" y="466" width="154" height="43" rx="8" fill="#fff" stroke="#b8d3e8"/><text x="132" y="484">Show HTML preview</text><text x="132" y="498">device/source controls</text>
+        <ellipse cx="132" cy="540" rx="48" ry="17" fill="#17243b"/><text x="132" y="544" fill="#fff">End</text>
+      </g>
+      <g fill="none" stroke="#637890" stroke-width="1.6" marker-end="url(#flow-arrow)">
+        <path d="M132 110 V125"/><path d="M209 151 H296"/><path d="M380 174 V189"/><path d="M380 245 V270"/><path d="M380 317 V334"/><path d="M425 364 H541"/><path d="M627 317 V334"/><path d="M627 381 V392"/><path d="M582 422 H510 V360 H464" stroke-dasharray="5 4"/><path d="M627 448 V462"/><path d="M545 487 H464"/><path d="M300 487 H213"/><path d="M132 509 V519"/>
+      </g>
+      <text x="390" y="260" font-size="8" fill="#963c46">No → 401</text><text x="390" y="405" font-size="8" fill="#963c46">No → 400</text>
+      <text x="464" y="350" font-size="8" fill="#596a84">Yes</text><text x="634" y="459" font-size="8" fill="#596a84">No / retry exhausted → error response</text>
+      <text x="498" y="354" font-size="8" fill="#596a84">retry once for parse/provider error</text>
+    </svg>
+    <figcaption>Figure 4. Swimlane activity diagram for FR-01, FR-02, FR-03 and FR-10. “Retry once” is a default implementation behavior, not an unlimited retry loop.</figcaption>
+  </figure>
+  <h3>Failure and accounting semantics</h3>
+  <div class="grid3">
+    <article class="card"><h4>Before provider</h4><p class="small">Unauthenticated calls fail authorization. Invalid prompts fail validation before any paid provider request.</p></article>
+    <article class="card"><h4>During provider</h4><p class="small">Provider or malformed JSON failures may retry once. If output still fails, the API returns an error rather than fabricated success.</p></article>
+    <article class="card"><h4>After valid output</h4><p class="small">Successful generation returns specification, preview and usage; repository records tokens and one generation credit.</p></article>
+  </div>
+</section>
+
+<section class="page" data-page="11 / 14">
+  <div class="topline"><span class="eyebrow">10 / Activity diagram · FR-05–08</span><span>Template lifecycle and public embedding</span></div>
+  <h2>Activity flow: save, publish, share</h2>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 530" role="img" aria-label="Activity diagram for saving publishing and embedding templates">
+      <defs><marker id="templ-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#637890"/></marker></defs>
+      <rect x="10" y="10" width="740" height="510" rx="12" fill="#fbfdff" stroke="#d7e1ed"/>
+      <rect x="25" y="28" width="205" height="462" rx="10" fill="#f0f7fd" stroke="#c5d9ea"/><text x="42" y="52" font-size="12" font-weight="700" fill="#245c88">Administrator</text>
+      <rect x="277" y="28" width="215" height="462" rx="10" fill="#eff8f4" stroke="#c8e2d6"/><text x="294" y="52" font-size="12" font-weight="700" fill="#17634f">TemplateService / repository</text>
+      <rect x="540" y="28" width="195" height="462" rx="10" fill="#fff8eb" stroke="#ecdcb8"/><text x="557" y="52" font-size="12" font-weight="700" fill="#8a5a10">Public visitor / embed</text>
+      <g font-family="Arial" font-size="10" text-anchor="middle">
+        <ellipse cx="127" cy="88" rx="42" ry="17" fill="#17243b"/><text x="127" y="92" fill="#fff">Start</text>
+        <rect x="53" y="123" width="148" height="42" rx="8" fill="#fff" stroke="#b8d3e8"/><text x="127" y="148">Save design to library</text>
+        <rect x="310" y="123" width="150" height="42" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="385" y="141">Validate + authorize</text><text x="385" y="155">create PRIVATE DRAFT</text>
+        <rect x="310" y="187" width="150" height="42" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="385" y="205">Persist template</text><text x="385" y="219">snapshot version 1</text>
+        <rect x="53" y="190" width="148" height="42" rx="8" fill="#fff" stroke="#b8d3e8"/><text x="127" y="208">Edit title/specification</text><text x="127" y="222">or preview</text>
+        <rect x="310" y="252" width="150" height="42" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="385" y="270">Owner permission check</text><text x="385" y="284">save edits/version</text>
+        <polygon points="385,313 426,337 385,361 344,337" fill="#fff4df" stroke="#dfbc76"/><text x="385" y="341">Publish?</text>
+        <rect x="310" y="381" width="150" height="42" rx="8" fill="#fff" stroke="#b7dfd1"/><text x="385" y="399">Set PUBLIC + PUBLISHED</text><text x="385" y="413">or revert to private draft</text>
+        <rect x="563" y="252" width="150" height="42" rx="8" fill="#fff" stroke="#ecdcb8"/><text x="638" y="270">Request public catalog</text><text x="638" y="284">or /embed/:id</text>
+        <polygon points="638,315 679,339 638,363 597,339" fill="#fff4df" stroke="#dfbc76"/><text x="638" y="343">Public + published?</text>
+        <rect x="563" y="384" width="150" height="42" rx="8" fill="#eef9f4" stroke="#b7dfd1"/><text x="638" y="402">Render and return</text><text x="638" y="416">HTML / embed JSON</text>
+        <rect x="563" y="447" width="150" height="28" rx="7" fill="#fbecee" stroke="#e8c4c9"/><text x="638" y="465" fill="#963c46">Otherwise reject / 404</text>
+      </g>
+      <g fill="none" stroke="#637890" stroke-width="1.5" marker-end="url(#templ-arrow)">
+        <path d="M127 105 V119"/><path d="M201 144 H306"/><path d="M385 165 V183"/><path d="M310 208 H207"/><path d="M201 211 H273 V273 H306"/><path d="M385 294 V309"/><path d="M385 361 V377"/><path d="M460 402 H530 V273 H559"/><path d="M638 294 V311"/><path d="M638 363 V380"/><path d="M638 363 V443"/>
+      </g>
+      <text x="391" y="373" font-size="8" fill="#596a84">publish/unpublish</text><text x="649" y="376" font-size="8" fill="#596a84">yes</text><text x="681" y="376" font-size="8" fill="#963c46">no</text>
+    </svg>
+    <figcaption>Figure 5. Activity diagram for private library, version snapshots, publication, and public read-only rendering. An embed is never a write path.</figcaption>
+  </figure>
+  <div class="grid2">
+    <article class="card"><h3>Access rules</h3><ul class="small"><li>New saved template starts as PRIVATE + DRAFT.</li><li>Owner controls update, delete, publish, and unpublish.</li><li>Public read is allowed only when both PUBLIC and PUBLISHED.</li><li>TemplateService checks authorization; EmbedService independently checks publication state.</li></ul></article>
+    <article class="card"><h3>Persistence choices</h3><ul class="small"><li>MongoDB adapter stores user, template, version, and usage data.</li><li>In-memory adapter is useful for tests and previews but loses data on restart.</li><li>Vercel/serverless instances make process-local data especially unsuitable for durable production usage.</li><li>No PostgreSQL implementation currently exists.</li></ul></article>
+  </div>
+</section>
+
+<section class="page" data-page="12 / 14">
+  <div class="topline"><span class="eyebrow">11 / Activity diagram · NFR controls</span><span>Security, validation, failure and quality gates</span></div>
+  <h2>Cross-cutting quality controls</h2>
+  <p>NFRs are constraints on every feature rather than stand-alone user workflows. This activity view shows the checks applied to a protected generation request and the controls that bound rendered output.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 500" role="img" aria-label="Quality control and error handling activity flow">
+      <defs><marker id="q-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#637890"/></marker></defs>
+      <rect x="12" y="12" width="736" height="476" rx="12" fill="#fbfdff" stroke="#d7e1ed"/>
+      <g font-family="Arial" font-size="10" text-anchor="middle">
+        <ellipse cx="380" cy="48" rx="43" ry="17" fill="#17243b"/><text x="380" y="52" fill="#fff">Request</text>
+        <rect x="288" y="82" width="184" height="39" rx="8" fill="#e1effa" stroke="#b8d3e8"/><text x="380" y="106">Body size cap + JSON parsing</text>
+        <rect x="288" y="144" width="184" height="39" rx="8" fill="#e9f6f2" stroke="#b7dfd1"/><text x="380" y="168">Rate limit + signed session check</text>
+        <polygon points="380,204 425,230 380,256 335,230" fill="#fff4df" stroke="#dfbc76"/><text x="380" y="234">Authorized and allowed?</text>
+        <rect x="288" y="280" width="184" height="39" rx="8" fill="#f3effb" stroke="#d2c5e8"/><text x="380" y="304">Validate prompt and spec shape</text>
+        <rect x="288" y="344" width="184" height="39" rx="8" fill="#fff6e8" stroke="#e9d4ad"/><text x="380" y="368">Escape text; constrain URLs / CSS tokens</text>
+        <rect x="288" y="408" width="184" height="39" rx="8" fill="#eaf4fb" stroke="#bfd8eb"/><text x="380" y="432">Render sandboxed preview / map errors</text>
+        <rect x="58" y="211" width="170" height="42" rx="8" fill="#fbecee" stroke="#e8c4c9"/><text x="143" y="229" fill="#963c46">Reject with 401 / 429</text><text x="143" y="243" fill="#963c46">no protected action</text>
+        <rect x="532" y="280" width="170" height="42" rx="8" fill="#fbecee" stroke="#e8c4c9"/><text x="617" y="298" fill="#963c46">Return validation/provider error</text><text x="617" y="312" fill="#963c46">never fabricate success</text>
+        <rect x="532" y="375" width="170" height="42" rx="8" fill="#fff4df" stroke="#dfbc76"/><text x="617" y="393" fill="#8a5a10">Log/monitor in deployment</text><text x="617" y="407" fill="#8a5a10">required operational control</text>
+      </g>
+      <g fill="none" stroke="#637890" stroke-width="1.6" marker-end="url(#q-arrow)">
+        <path d="M380 65 V78"/><path d="M380 121 V140"/><path d="M380 183 V200"/><path d="M380 256 V276"/><path d="M380 319 V340"/><path d="M380 383 V404"/>
+        <path d="M335 230 H232"/><path d="M425 300 H528"/><path d="M472 364 H617 V371"/>
+      </g>
+      <text x="247" y="220" font-size="8" fill="#963c46">no</text><text x="387" y="270" font-size="8" fill="#17634f">yes</text>
+      <text x="33" y="464" font-size="9" fill="#7c8ba0">NFR controls implemented in code are defense-in-depth measures; none alone implies a security certification or uptime SLO.</text>
+    </svg>
+    <figcaption>Figure 6. Cross-cutting control flow. Operations monitoring and shared rate limits remain deployment responsibilities / gaps.</figcaption>
+  </figure>
+  <h3>Security and reliability decisions</h3>
+  <div class="grid2">
+    <article class="card"><h4>Implemented controls</h4><ul class="small"><li>100 KB JSON request-body limit.</li><li>Login and generation request throttles per process/IP.</li><li>Signed expiring session token; HttpOnly and SameSite=Strict cookie; Secure when production mode is set.</li><li>Template ownership checks; public embed accepts only published public data.</li><li>HTML text escaping, restricted CSS tokens, animation selector and timing bounds, Unsplash URL allowlist for page images.</li><li>Reduced-motion styles in generated interactive previews.</li></ul></article>
+    <article class="card"><h4>Residual production risks</h4><ul class="small"><li>Embed origin defaults permit all origins; public CORS/frame policy should be deliberately restricted if needed.</li><li>In-process rate limits are not shared between instances and reset when an instance restarts.</li><li>Memory fallback is ephemeral; database URL reachability/configuration can prevent startup.</li><li>Third-party model/image dependencies can be unavailable or incur cost; prompts may be sent to Gemini when enabled.</li><li>No uptime, latency, load, or accessibility SLO has been verified by the unit suite.</li></ul></article>
+  </div>
+</section>
+
+<section class="page" data-page="13 / 14">
+  <div class="topline"><span class="eyebrow">12 / Traceability & validation</span><span>Requirements connected to implementation and evidence</span></div>
+  <h2>How to verify the architecture</h2>
+  <table>
+    <thead><tr><th style="width:17%">Requirement group</th><th style="width:34%">Implementation anchors</th><th style="width:31%">Test / verification evidence</th><th style="width:18%">Current evidence limit</th></tr></thead>
+    <tbody>
+      <tr><td>FR-01–03<br>generation + types</td><td><code>ComponentTypeRouter</code>, <code>PromptBuilder</code>, <code>GenerationService</code>, <code>ResponseParser</code>, <code>SchemaValidator</code></td><td>Router inference; fake provider; retry; invalid prompt never reaches AI; all six renderer types; page/card/form visual output.</td><td>Offline/unit behavior; no live Gemini quality benchmark.</td></tr>
+      <tr><td>FR-04<br>admin access</td><td><code>AdminAuthService</code>, <code>AuthService</code>, routes in <code>server.ts</code></td><td>Valid/invalid credentials, expiry and tamper rejection.</td><td>Does not test production secret configuration or multi-user authorization.</td></tr>
+      <tr><td>FR-05–08<br>templates/publication</td><td><code>TemplateService</code>, <code>EmbedService</code>, <code>DatabaseService</code></td><td>Private owner check, publish transition, public reader access, initial version snapshot.</td><td>Repository contract tests use in-memory adapter; live Mongo behavior needs integration tests.</td></tr>
+      <tr><td>FR-09<br>starter catalog</td><td><code>DesignStarterService</code> and renderer registry</td><td>10 starters; complete HTML preview; page and component coverage.</td><td>Rename aliases and thread history are browser-local behavior, not durable server data.</td></tr>
+      <tr><td>FR-10<br>usage accounting</td><td><code>GenerationService</code>, persistence adapters, <code>GET /api/usage</code></td><td>Provider token totals including retried malformed response; aggregate usage per user.</td><td>Memory persistence loses aggregates on restart; usage is not a billing ledger.</td></tr>
+      <tr><td>NFR-01–03<br>security/abuse</td><td>Middleware, error mapping, auth, validators, renderers, embed policy</td><td>Unsafe theme/animation values rejected or bounded; ownership and auth checks exercised.</td><td>Need deployment-specific origin review, shared limiting, security test and operational monitoring.</td></tr>
+      <tr><td>NFR-04/09<br>maintain/test</td><td>Interfaces, facades, adapters, repository, composition root</td><td><code>npm run typecheck</code>; <code>npm test</code> currently reports 22 passing tests.</td><td>Test count is a snapshot; rerun after changes and add integration/load tests where required.</td></tr>
+    </tbody>
+  </table>
+  <h3>Verification commands</h3>
+  <div class="code">npm run typecheck<br>npm test<br>npm run dev</div>
+  <p class="small" style="margin-top:8px">For a production candidate, also verify the exact host build output and Node runtime; test admin login and cookies over HTTPS; configure MongoDB and confirm persistence across cold starts; restrict embed origins; check logs for startup errors; run a browser smoke test on desktop and mobile.</p>
+  <div class="callout warn"><p><b>Vercel runtime note:</b> the project’s TypeScript configuration was changed to emit CommonJS in response to a production log showing ES module imports executed as CommonJS. Typecheck and the unit suite passed after that change, and emitted JavaScript was inspected. A successful local check does not prove that the deployed build is fixed; confirm with a new Vercel deployment and function logs.</p></div>
+</section>
+
+<section class="page" data-page="14 / 14">
+  <div class="topline"><span class="eyebrow">13 / Decisions, limits & sources</span><span>What to preserve and what to revisit</span></div>
+  <h2>Design rationale and next decisions</h2>
+  <div class="grid2">
+    <article class="card"><h3>Preserve</h3><ul class="small"><li>Keep external SDKs behind adapters and services behind interfaces.</li><li>Keep output typed and locally rendered; never execute arbitrary model output as application code.</li><li>Keep ownership checks in the application/service layer and publication checks at the public boundary.</li><li>Keep mock provider and in-memory repository for deterministic local tests.</li><li>Keep requirements and architecture docs explicit about implemented versus planned behavior.</li></ul></article>
+    <article class="card"><h3>Revisit before broad production use</h3><ul class="small"><li>Choose durable production persistence (PostgreSQL was deferred by project owner; MongoDB is the only current database adapter).</li><li>Replace process-local rate limiting with a shared service; define abuse quotas and cost controls.</li><li>Restrict embed CORS/frame origins and review all public embed behavior.</li><li>Define measurable latency, availability, accessibility, backup, recovery, and monitoring requirements.</li><li>Decide whether user accounts, passwords, and multi-tenant identity are in scope; current app is admin-only.</li></ul></article>
+  </div>
+  <h3>Not implemented from the broader reference vision</h3>
+  <p class="small">The supplied NLP/Agile-estimation specification also discusses tokenization, POS tagging, NER, FR/NFR classification, ambiguity/duplicate/conflict screening, historical sprint data, ML-based story-point estimates, Planning Poker assistance, and human approval workflow. These capabilities are not present in the current source tree. They should be treated as a separate product/module proposal unless explicitly scoped for a future implementation.</p>
+  <h3>Source basis</h3>
+  <ul class="source-list">
+    <li>Current repository: <code>README.md</code>, <code>SETUP.md</code>, <code>package.json</code>, <code>tsconfig.json</code>.</li>
+    <li>HTTP API and runtime: <code>src/server.ts</code>, <code>src/container.ts</code>.</li>
+    <li>Domain: <code>src/domain/models.ts</code>, <code>src/domain/enums.ts</code>, <code>src/domain/errors.ts</code>.</li>
+    <li>AI: <code>src/ai/AIProvider.ts</code>, <code>GeminiProvider.ts</code>, <code>MockProvider.ts</code>, <code>PromptBuilder.ts</code>, <code>ComponentTypeRouter.ts</code>, <code>ResponseParser.ts</code>.</li>
+    <li>Application: <code>src/services/GenerationService.ts</code>, <code>TemplateService.ts</code>, <code>AuthService.ts</code>, <code>AdminAuthService.ts</code>, <code>PreviewService.ts</code>, <code>EmbedService.ts</code>, <code>DesignStarterService.ts</code>.</li>
+    <li>Persistence/rendering/validation: <code>src/persistence/</code>, <code>src/rendering/</code>, <code>src/validation/SchemaValidator.ts</code>.</li>
+    <li>Automated evidence: <code>tests/patterns.test.ts</code>.</li>
+    <li>Supplied references: Web-Craft-Ai-Architecture and class diagram; WebCraft AI AI Agile NLP Specification; WebCraft AI Project Planning Portfolio; WebCraft Design Pattern Traceability; course assignment brief and design-pattern reports.</li>
+  </ul>
+  <div class="callout good"><p><b>Closing summary:</b> the implemented system uses a modular, testable architecture for AI-assisted interface specification and preview generation, with clear provider/database seams and explicit template lifecycle controls. The most important documentation discipline is to distinguish that working prototype from unimplemented research goals and from operational production guarantees.</p></div>
+  <div class="footer-label">End of report • generated from the current source snapshot</div>
+</section>
+
+</body>
+</html>

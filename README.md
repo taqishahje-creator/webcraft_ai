@@ -110,3 +110,7 @@ src/app/          Next.js route example (reference only)
 - Swap AI vendor or database by editing one line in `container.ts`.
 
 Typecheck: `npm run typecheck`
+
+## Architecture and requirements dossier
+
+The detailed architecture, design decisions, patterns, classes and interfaces, functional/non-functional requirements, UML class diagram, and activity diagrams are available in the [PDF report](docs/WebCraft-AI-Architecture-and-Requirements.pdf). The [editable HTML source](docs/WebCraft-AI-Architecture-and-Requirements.html) is included alongside it.

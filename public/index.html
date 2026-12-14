@@ -125,6 +125,7 @@
       <label>Email<input id="loginEmail" type="email" name="email" autocomplete="username" required></label>
       <label>Password<input id="loginPassword" type="password" name="password" autocomplete="current-password" required></label>
       <button id="loginButton" type="submit">Sign in</button>
+      <button id="googleLoginButton" type="button" style="margin-top:8px;background:#fff;color:#172033;border:1px solid #dfe4ee">Continue with Google</button>
       <div class="login-error" id="loginError" role="alert"></div>
     </form>
   </dialog>
@@ -138,6 +139,7 @@
       <a data-route="forms" href="#forms">▧ <span>Public forms</span></a>
       <a data-route="library" href="#library">▣ <span>My library</span></a>
       <a data-route="published" href="#published">↗ <span>Published</span></a>
+      <a data-route="requirements" href="#requirements">✓ <span>Requirements</span></a>
     </nav>
     <div class="side-bottom">
       <div class="usage-panel"><div class="usage-title">AI usage <span>● live</span></div><div class="usage-total" id="creditCount">0</div><div class="usage-caption">credits used · 1 per generation</div><div class="usage-grid"><div><b id="inputTokens">0</b><small>input tokens</small></div><div><b id="outputTokens">0</b><small>output tokens</small></div></div><div class="credit-note">Token counts use provider data when available; mock mode reports estimates.</div></div>
@@ -207,6 +209,34 @@
       <div class="page-heading"><h1>Published templates</h1><p>Public designs ready to preview and embed in your own website.</p></div>
       <div class="catalog" id="publishedTemplates"></div>
     </section>
+    <section class="view" id="view-requirements">
+      <div class="page-heading"><h1>Requirements analysis</h1><p>Review AI-assisted requirements, resolve uncertainty, approve items, and export CSV.</p></div>
+      <div class="catalog" style="grid-template-columns:1fr">
+        <div class="catalog-card" style="padding:18px">
+          <form id="requirementsForm">
+            <label style="display:block;font-weight:800;font-size:12px;margin-bottom:8px">Project title
+              <input id="requirementsTitle" required maxlength="120" style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px" placeholder="Customer portal requirements">
+            </label>
+            <label style="display:block;font-weight:800;font-size:12px;margin:14px 0 8px">Requirements text
+              <textarea id="requirementsText" minlength="20" maxlength="100000" style="display:block;width:100%;min-height:180px;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px" placeholder="Paste requirements in English or Urdu."></textarea>
+            </label>
+            <label style="display:block;font-weight:800;font-size:12px;margin:14px 0 8px">Source files
+              <input id="requirementsFiles" type="file" multiple accept=".pdf,.docx,.txt,.md,text/plain,text/markdown" style="display:block;margin-top:7px">
+              <small style="display:block;color:var(--muted);font-weight:400;margin-top:5px">Up to 3 files; 10 MB each; searchable PDFs; 25 pages/PDF. OCR is not enabled.</small>
+            </label>
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:11px;color:var(--muted)">
+              <input id="requirementsConsent" type="checkbox" required>
+              I consent to this text being sent to the selected third-party AI provider after provider terms and retention have been approved.
+            </label>
+            <button class="primary" type="submit" style="margin-top:12px">Create and analyze</button>
+          </form>
+        </div>
+        <div class="catalog-card" style="padding:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:15px">Review queue</h2><a id="requirementsCsv" class="secondary" hidden href="#" style="text-decoration:none;padding:8px 10px">Download CSV</a></div>
+          <div id="requirementsResults" style="margin-top:12px;color:var(--muted);font-size:12px">No requirements analyzed yet.</div>
+        </div>
+      </div>
+    </section>
   </main>
   </div>
   <dialog class="starter-dialog" id="starterDialog" aria-labelledby="starterDrawerTitle">
@@ -224,6 +254,8 @@
     </form>
   </dialog>
   <div class="toast" id="toast"></div>
+  <script src="/firebase-config.js"></script>
+  <script type="module" src="/firebase-auth.js"></script>
   <script>
     let spec = null;
     let html = "";
@@ -399,14 +431,15 @@
       renderCatalog("publicForms", forms, "forms", "No public forms are available yet. Publish one of your saved forms to list it here.");
     }
     function navigate(view) {
-      const valid = ["studio","templates","forms","library","published"].includes(view) ? view : "studio";
+      const valid = ["studio","templates","forms","library","published","requirements"].includes(view) ? view : "studio";
       document.querySelectorAll(".view").forEach(element => element.classList.toggle("active", element.id === `view-${valid}`));
       document.querySelectorAll("[data-route]").forEach(element => element.classList.toggle("active", element.dataset.route === valid));
-      const labels = { studio:"AI Studio", templates:"Templates", forms:"Public forms", library:"My library", published:"Published templates" };
+      const labels = { studio:"AI Studio", templates:"Templates", forms:"Public forms", library:"My library", published:"Published templates", requirements:"Requirements analysis" };
       $("pageTitle").textContent = labels[valid];
       if (valid === "library") refreshLibrary().catch(error => toast(error.message));
       if (valid === "published" || valid === "forms") refreshPublic().catch(error => toast(error.message));
       if (valid === "templates") requestAnimationFrame(resizeStarterPreviews);
+      if (valid === "requirements") refreshRequirements().catch(error => toast(error.message));
     }
     function showPreview(out, label="generated just now") {
       spec = out.spec;
@@ -604,6 +637,51 @@
       toast("Starter renamed in this browser");
     });
     $("cancelRenameStarter").addEventListener("click",()=>$("renameStarterDialog").close());
+    let requirementsProjectId = "";
+    async function refreshRequirements() {
+      const projects = await api("/api/requirements/projects");
+      if (!projects.length) {
+        $("requirementsResults").textContent="No requirements analyzed yet.";
+        $("requirementsCsv").hidden=true;
+        return;
+      }
+      requirementsProjectId=projects[0].id;
+      const detail=await api(`/api/requirements/projects/${requirementsProjectId}`);
+      $("requirementsCsv").hidden=false;
+      $("requirementsCsv").href=`/api/requirements/projects/${requirementsProjectId}/export.csv`;
+      $("requirementsCsv").setAttribute("download","");
+      $("requirementsResults").innerHTML=detail.requirements.length ? detail.requirements.map(item=>`
+        <article style="padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff">
+          <div style="display:flex;justify-content:space-between;gap:12px"><b>${esc(item.title)}</b><span class="status-pill">${esc(item.status)}</span></div>
+          <small style="display:block;margin:6px 0">${esc(item.type)} · confidence ${Math.round(item.confidence*100)}% · ${esc(item.storyPoints || "-")} story points</small>
+          <p style="margin:6px 0">${esc(item.description)}</p>
+          ${item.uncertainty.length ? `<small style="color:#b16b00">Review flags: ${esc(item.uncertainty.join(", "))}</small>` : ""}
+        </article>`).join("") : "No extracted requirements.";
+    }
+    $("requirementsForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const title=$("requirementsTitle").value.trim();
+      const inputText=$("requirementsText").value.trim();
+      const selectedBeforeCreate=Array.from($("requirementsFiles").files || []);
+      if (!title || (!inputText && !selectedBeforeCreate.length)) return;
+      try {
+        const project=await api("/api/requirements/projects","POST",{title,inputText:inputText || "Requirements are provided in uploaded source files.",consentRecorded:$("requirementsConsent").checked});
+        const selected=Array.from($("requirementsFiles").files || []);
+        if (selected.length) {
+          if (selected.length>3) throw new Error("A maximum of 3 files is allowed.");
+          const files=await Promise.all(selected.map(file=>new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve({fileName:file.name,contentBase64:String(reader.result).split(",")[1]||""});
+            reader.onerror=()=>reject(new Error(`Could not read ${file.name}.`));
+            reader.readAsDataURL(file);
+          })));
+          await api(`/api/requirements/projects/${project.id}/files`,"POST",{files});
+        }
+        await api(`/api/requirements/projects/${project.id}/analyze`,"POST");
+        await refreshRequirements();
+        toast("Requirements draft created");
+      } catch(error) { toast(error.message); }
+    });
     $("save").onclick = async () => { try { saved = await api("/api/templates","POST",{title:$("title").value.trim()||"Untitled concept",specification:spec}); $("publish").disabled=false; $("status").textContent="Saved to your library."; await refreshLibrary(); toast("Draft saved"); } catch(error){ $("status").textContent=error.message; } };
     $("publish").onclick = async () => { if (!saved) return; try { await api(`/api/templates/${saved.id}/publish`,"POST"); $("status").textContent="Published and ready to share."; await refreshLibrary(); const shareUrl=location.origin+"/embed/"+saved.id; toast("Published · "+shareUrl); } catch(error){ $("status").textContent=error.message; } };
     $("copy").onclick = async () => { if (!spec) return toast("Generate a design first"); try{await navigator.clipboard.writeText(JSON.stringify(spec,null,2));toast("Specification copied")}catch(error){toast("Clipboard access is unavailable")} };
@@ -678,8 +756,31 @@
       finally { $("loginButton").disabled=false; }
     });
     $("logout").addEventListener("click",async()=>{
-      try { await api("/api/admin/logout","POST"); lockWorkspace(); }
+      try {
+        await Promise.all([
+          api("/api/admin/logout","POST"),
+          api("/api/firebase/logout","POST"),
+        ]);
+        if (window.firebaseAuth) await window.firebaseAuth.signOut();
+        lockWorkspace();
+      }
       catch(error) { toast(error.message); }
+    });
+    $("googleLoginButton").addEventListener("click",async()=>{
+      $("loginError").textContent="";
+      $("googleLoginButton").disabled=true;
+      try {
+        if (!window.firebaseAuth) throw new Error("Google sign-in is still loading. Try again in a moment.");
+        const idToken=await window.firebaseAuth.signInWithGoogle();
+        const result=await api("/api/firebase/session","POST",{idToken});
+        if ($("loginDialog").open) $("loginDialog").close();
+        unlockWorkspace(result.email);
+        await loadWorkspace();
+      } catch(error) {
+        $("loginError").textContent=error.message;
+      } finally {
+        $("googleLoginButton").disabled=false;
+      }
     });
     document.querySelectorAll("[data-open-login]").forEach(button=>button.addEventListener("click",()=>$("loginDialog").showModal()));
     $("loginDialog").addEventListener("click",event=>{if(event.target===$("loginDialog"))$("loginDialog").close()});
@@ -695,7 +796,13 @@
       landingPromptText=button.dataset.landingTemplate;
       $("loginDialog").showModal();
     }));
-    api("/api/admin/session").then(async session=>{unlockWorkspace(session.email);await loadWorkspace()}).catch(()=>lockWorkspace());
+    Promise.any([
+      api("/api/firebase/session"),
+      api("/api/admin/session"),
+    ]).then(async session=>{
+      unlockWorkspace(session.email);
+      await loadWorkspace();
+    }).catch(()=>lockWorkspace());
   </script>
 </body>
 </html>

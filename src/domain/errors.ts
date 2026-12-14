@@ -31,3 +31,5 @@ export class NotFoundError extends DomainError { constructor(m: string) { super(
 export class UnauthorizedError extends DomainError { constructor(m: string) { super(m, "UNAUTHORIZED"); } }
 /** Caller is logged in but not allowed to do this. -> HTTP 403 */
 export class ForbiddenError extends DomainError { constructor(m: string) { super(m, "FORBIDDEN"); } }
+/** A real external service is not configured or unavailable. -> HTTP 503 */
+export class ServiceUnavailableError extends DomainError { constructor(m: string) { super(m, "SERVICE_UNAVAILABLE"); } }

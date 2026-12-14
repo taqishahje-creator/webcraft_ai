@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebCraft AI | Software Testing Report</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17243b;
+      --muted: #52627a;
+      --blue: #1769aa;
+      --pale: #edf5fb;
+      --line: #d7e0eb;
+      --green: #147d52;
+      --amber: #8a5a00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 930px;
+      margin: 0 auto;
+      padding: 42px 54px 60px;
+      color: var(--ink);
+      background: #fff;
+      font: 10.5pt/1.55 "Segoe UI", Arial, sans-serif;
+    }
+    h1, h2, h3 { line-height: 1.2; color: var(--ink); }
+    h1 { margin: 0 0 12px; font-size: 34pt; letter-spacing: -1.2px; }
+    h2 {
+      margin: 34px 0 12px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--blue);
+      font-size: 19pt;
+      break-after: avoid;
+    }
+    h3 { margin: 20px 0 7px; font-size: 12.5pt; break-after: avoid; }
+    p { margin: 8px 0 12px; }
+    ul, ol { margin: 7px 0 14px; padding-left: 22px; }
+    li { margin: 3px 0; }
+    code {
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: #eef2f6;
+      color: #23395b;
+      font: 9pt Consolas, "Courier New", monospace;
+    }
+    .cover {
+      min-height: 690px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      page-break-after: always;
+    }
+    .eyebrow {
+      margin-bottom: 17px;
+      color: var(--blue);
+      font-size: 10pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .subtitle { max-width: 680px; color: var(--muted); font-size: 16pt; }
+    .cover-rule { width: 90px; height: 5px; margin: 28px 0; background: var(--blue); }
+    .meta { display: grid; grid-template-columns: 155px 1fr; gap: 7px 18px; max-width: 650px; }
+    .meta strong { color: var(--muted); }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 25px 0;
+    }
+    .metric { padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: #fbfdff; }
+    .metric strong { display: block; color: var(--blue); font-size: 23pt; line-height: 1.15; }
+    .metric span { color: var(--muted); font-size: 9pt; }
+    .callout {
+      margin: 15px 0;
+      padding: 12px 15px;
+      border-left: 4px solid var(--blue);
+      background: var(--pale);
+    }
+    .success { border-left-color: var(--green); background: #eef8f3; }
+    .warning { border-left-color: #d09116; background: #fff7e7; }
+    table { width: 100%; margin: 12px 0 20px; border-collapse: collapse; font-size: 9pt; }
+    th, td { padding: 8px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #eaf2f9; color: #193958; font-weight: 700; }
+    tr { break-inside: avoid; }
+    .id { width: 64px; white-space: nowrap; color: var(--blue); font-weight: 700; }
+    .result { width: 72px; white-space: nowrap; color: var(--green); font-weight: 700; }
+    .small { color: var(--muted); font-size: 9pt; }
+    .page { break-before: page; }
+    .no-break { break-inside: avoid; }
+    footer {
+      margin-top: 40px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 8.5pt;
+    }
+    @page { size: A4; margin: 17mm 16mm 18mm; }
+    @media print {
+      body { max-width: none; padding: 0; font-size: 9.5pt; }
+      .cover { min-height: 255mm; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="eyebrow">Software quality assurance</div>
+    <h1>WebCraft AI<br>Testing Report</h1>
+    <p class="subtitle">Black-box, white-box and regression test execution for the WebCraft AI application.</p>
+    <div class="cover-rule"></div>
+    <div class="meta">
+      <strong>Project</strong><span>WebCraft AI — TypeScript / Node.js HTTP application</span>
+      <strong>Report date</strong><span>10 December 2026</span>
+      <strong>Test environment</strong><span>Windows; Node.js v26.14.0; npm 11.21.3</span>
+      <strong>Application mode</strong><span>Local HTTP server; mock AI provider; in-memory database</span>
+      <strong>Execution</strong><span><code>npm test</code> and <code>npm run typecheck</code></span>
+      <strong>Overall result</strong><span><b style="color:#147d52">PASS — 40/40 test-run entries</b></span>
+    </div>
+    <div class="callout success" style="margin-top:32px">
+      All automated tests passed after adding HTTP integration coverage and explicit schema-validation boundary tests. No production application source was changed for this test-only task.
+    </div>
+  </section>
+
+  <h2>1. Executive summary</h2>
+  <p>This report records test design, test execution and observed results for the current WebCraft AI repository. Testing combines existing component/service tests with new boundary-focused white-box tests and black-box tests that start the real Express server and call its HTTP routes.</p>
+  <div class="summary">
+    <div class="metric"><strong>40 / 40</strong><span>Node test-run entries passed</span></div>
+    <div class="metric"><strong>0</strong><span>Failed, skipped or todo entries</span></div>
+    <div class="metric"><strong>PASS</strong><span>TypeScript type-check</span></div>
+  </div>
+  <p>The expanded run completed in approximately 1.34 seconds. The HTTP tests use an isolated child process and ephemeral local port, configured test-only administrator credentials, mock AI and in-memory persistence; no external AI or database service is contacted.</p>
+  <div class="callout">
+    <b>Result interpretation.</b> “40 test-run entries” is the Node test runner’s count, including suite/container entries as well as leaf cases. The run comprises 22 pre-existing test cases, 10 new HTTP black-box scenarios and 6 new white-box validation scenarios, plus 2 parent suite entries.
+  </div>
+
+  <h2>2. Scope and objectives</h2>
+  <h3>In scope</h3>
+  <ul>
+    <li>Authentication boundary and cookie/session behavior through the HTTP API.</li>
+    <li>Public health and not-found routes; protected API route behavior.</li>
+    <li>Prompt validation, mock generation response shape, preview generation and usage recording.</li>
+    <li>Template schema rejection, draft creation, listing, preview, publication, embed visibility and unpublication.</li>
+    <li>Direct validation boundaries for prompt length, specification fields, theme CSS values, title limits and enum values.</li>
+    <li>Regression execution of the repository’s existing tests for generation, renderers, starter designs, persistence, authorization and authentication.</li>
+  </ul>
+  <h3>Out of scope / not claimed</h3>
+  <ul>
+    <li>Real Gemini API behavior, API quotas, network failures against Google, or model quality.</li>
+    <li>MongoDB integration, persistence across process restarts, migrations, indexes or database failure modes.</li>
+    <li>Browser-driven visual, responsive-layout, accessibility-audit or cross-browser testing.</li>
+    <li>Load, stress, soak, concurrency, penetration or deployment/reverse-proxy testing.</li>
+    <li>Formal statement/branch coverage percentages; no coverage instrumentation was run.</li>
+  </ul>
+
+  <h2>3. Test approach</h2>
+  <h3>Black-box testing</h3>
+  <p>Tests treat the application as an HTTP service. A child Node process starts <code>src/server.ts</code>; tests communicate using HTTP requests and inspect status codes, JSON payloads, response headers, cookies and rendered HTML. Assertions do not call the route implementation directly. The process uses an automatically allocated local port and is stopped after the suite.</p>
+  <h3>White-box testing</h3>
+  <p>Existing service tests construct services with fake providers and in-memory repositories to verify important internal decision paths and collaborators. The new validation tests exercise exact implementation boundaries and malformed input paths of <code>SchemaValidator</code>, asserting both accepted boundary values and the specific validation failures.</p>
+  <h3>Regression testing</h3>
+  <p>The entire existing Node test suite was run together with the new cases using the repository’s normal <code>npm test</code> script. Existing behavior remained green: generation retry semantics, output normalization, renderers, template lifecycle, starter catalog, token usage, authentication signatures, and renderer safety checks all continue to pass.</p>
+  <h3>Test data and isolation</h3>
+  <ul>
+    <li>HTTP-only test credentials are defined in the test file and passed to the child process; they are not production credentials.</li>
+    <li>AI provider is the deterministic mock, and the database is a fresh in-memory repository.</li>
+    <li>The HTTP integration sequence creates its own template and keeps its ID within that test process.</li>
+    <li>No test modifies a persistent database or calls an external provider.</li>
+  </ul>
+
+  <div class="page"></div>
+  <h2>4. Black-box test cases</h2>
+  <p>File: <code>tests/http.test.ts</code>. All 10 scenarios passed.</p>
+  <table>
+    <thead><tr><th class="id">ID</th><th>Scenario and assertions</th><th>Expected behavior</th><th class="result">Result</th></tr></thead>
+    <tbody>
+      <tr><td class="id">BB-01</td><td>GET health without authentication; inspect health payload and security headers.<br><span class="small"><b>Why it matters:</b> This is a startup smoke test and confirms the shared response-hardening middleware runs on a public route.</span></td><td>200; mock/in-memory identified; <code>nosniff</code> and frame-protection headers are present.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-02</td><td>Request an unknown API route.<br><span class="small"><b>Why it matters:</b> Clients receive a stable machine-readable error rather than an accidental HTML page or an unhandled server failure.</span></td><td>404 JSON with stable <code>NOT_FOUND</code> code.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-03</td><td>Call admin-session and generation routes without a cookie.<br><span class="small"><b>Why it matters:</b> Checks that session verification protects both an identity endpoint and a billable/privileged operation, not just the login UI.</span></td><td>Both reject the unauthenticated caller with 401.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-04</td><td>Submit an incorrect password to admin login.<br><span class="small"><b>Why it matters:</b> Confirms failed authentication does not accidentally mint a usable session.</span></td><td>401; no session cookie is issued.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-05</td><td>Sign in using whitespace-padded, uppercase email; reuse returned cookie.<br><span class="small"><b>Why it matters:</b> Verifies real HTTP credential normalization and the complete cookie round-trip, including browser-relevant HttpOnly and SameSite attributes.</span></td><td>Login normalizes email; response carries HttpOnly/SameSite=Strict cookie; session endpoint returns authenticated identity.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-06</td><td>Submit an authenticated generation request with an undersized prompt.<br><span class="small"><b>Why it matters:</b> Exercises the public API validation/error-mapping path so invalid user input is rejected as a client error rather than reaching generation.</span></td><td>400 JSON validation error; invalid input is rejected.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-07</td><td>Generate a form through the HTTP API and then read usage.<br><span class="small"><b>Why it matters:</b> This is an end-to-end happy path across routing, mock AI, parsing, rendering, accounting and the usage endpoint; it checks one request produces one credit.</span></td><td>200; FORM specification, full HTML preview and one credit; usage records one generation.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-08</td><td>Attempt invalid template creation, then create a valid template.<br><span class="small"><b>Why it matters:</b> Proves API-side schema validation is active and new user content starts private and unpublished, preventing accidental public exposure.</span></td><td>Invalid specification returns 400; valid template is a private draft; private embed is forbidden.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-09</td><td>List and preview the created template, publish it, request JSON embed and HTML embed.<br><span class="small"><b>Why it matters:</b> Follows the owner’s normal publishing workflow and confirms both public consumers expose a template only after publication.</span></td><td>Template is listed and previewed; publication succeeds; both public embed forms return the published template.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">BB-10</td><td>Unpublish, retry embed, logout, and make a fresh request without the cookie.<br><span class="small"><b>Why it matters:</b> Checks that unpublishing removes public access and logout instructs the browser to discard its session cookie; the next cookie-less request is denied.</span></td><td>Unpublished embed is forbidden; logout expires the browser cookie; request without cookie returns 401.</td><td class="result">PASS</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. White-box test cases</h2>
+  <p>File: <code>tests/validation.test.ts</code>. All 6 scenarios passed.</p>
+  <table>
+    <thead><tr><th class="id">ID</th><th>Internal rule / input partition</th><th>Expected behavior</th><th class="result">Result</th></tr></thead>
+    <tbody>
+      <tr><td class="id">WB-01</td><td>Prompt lengths exactly 5 and exactly 2,000 characters.<br><span class="small"><b>Why it matters:</b> Tests both inclusive edges of the allowed range to catch off-by-one mistakes that ordinary short prompts would miss.</span></td><td>Both inclusive boundaries are accepted.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">WB-02</td><td>Prompt length 4; length 2,001; empty, null and numeric prompt values.<br><span class="small"><b>Why it matters:</b> Covers values just outside each limit and wrong input types, proving the validator rejects malformed requests consistently.</span></td><td>Each input throws the domain ValidationError.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">WB-03</td><td>Complete valid specification, including accepted hexadecimal colors and CSS radius forms.<br><span class="small"><b>Why it matters:</b> Negative tests alone can make validation too strict; this positive case protects legitimate supported theme values from regressions.</span></td><td>Specification is accepted; a fractional rem radius is supported.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">WB-04</td><td>Unsupported component type and null properties.<br><span class="small"><b>Why it matters:</b> Confirms the specification must use a supported renderer type and contain the required object before downstream code handles it.</span></td><td>Validation rejects invalid enum and missing/non-object properties.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">WB-05</td><td>Missing theme value; CSS-injection color; unsafe radius; unsafe font-family token.<br><span class="small"><b>Why it matters:</b> Exercises separate theme validation branches, including CSS-like payloads that must not be accepted as style values.</span></td><td>Each invalid theme branch throws its expected validation error.</td><td class="result">PASS</td></tr>
+      <tr><td class="id">WB-06</td><td>Template title at 120 and 121 chars, whitespace title, invalid visibility and invalid status.<br><span class="small"><b>Why it matters:</b> Verifies the title limit’s exact edge and prevents templates being stored with blank names or lifecycle values outside the domain enums.</span></td><td>120 chars accepted; oversized/empty title and unsupported enum values rejected.</td><td class="result">PASS</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page"></div>
+  <h2>6. Existing regression coverage</h2>
+  <p>The 22 pre-existing tests in <code>tests/patterns.test.ts</code> all passed during the same run. The suite gives the following regression checks:</p>
+  <table>
+    <thead><tr><th>Area</th><th>Existing regression checks</th></tr></thead>
+    <tbody>
+      <tr><td>Generation pipeline<br><span class="small"><b>Key tests:</b> transient retry, exhausted retries, invalid prompt gate.</span></td><td>Provider substitution, retry once after malformed output, exhausted retries, invalid prompt rejected before provider call, normalized defaults and usage totals including retry calls.<br><b>Why it matters:</b> Protects the central AI workflow: transient failures can recover, persistent failures remain explicit, and invalid input cannot waste a provider call.</td></tr>
+      <tr><td>Prompt construction and routing<br><span class="small"><b>Key tests:</b> Builder required steps; component type inference.</span></td><td>Builder required steps and prompt content; prompt-to-page/component/form inference and fallback routing.<br><b>Why it matters:</b> Ensures generation requests are built with the necessary context and the right output category is selected from user language.</td></tr>
+      <tr><td>Template services and repository<br><span class="small"><b>Key test:</b> private template ownership and publication.</span></td><td>In-memory repository operation; private owner-only access; publishing makes an item readable to another user; version snapshot saved.<br><b>Why it matters:</b> Checks the access-control boundary and confirms an edit history snapshot is created when a template is first saved.</td></tr>
+      <tr><td>Rendering / generation output<br><span class="small"><b>Key tests:</b> renderer registry and complete generated previews.</span></td><td>All component types have renderers; representative pages, cards, forms, animations, themes and starter previews render expected content.<br><b>Why it matters:</b> Prevents new or existing component categories from silently lacking a rendering strategy and checks representative output is usable HTML.</td></tr>
+      <tr><td>Design starters and mock AI<br><span class="small"><b>Key tests:</b> challenge prompts and starter-brand preservation.</span></td><td>Catalog shape and previews; brand/context preservation during prompt refinement; challenge coverage across supported component categories.<br><b>Why it matters:</b> Follow-up generation should refine the design without losing the user’s selected brand or core requirements.</td></tr>
+      <tr><td>Safety and validation<br><span class="small"><b>Key tests:</b> animation CSS restrictions and keyboard focus; unsafe theme values.</span></td><td>Unsafe theme CSS and oversized titles rejected; animation selectors/timing constrained; keyboard focus support; theme renderer ignores unsafe values.<br><b>Why it matters:</b> Treats AI-generated styling as untrusted input and verifies interactive motion can also be reached by keyboard users.</td></tr>
+      <tr><td>Authentication and usage<br><span class="small"><b>Key tests:</b> session expiry/tamper rejection; per-user usage aggregation.</span></td><td>Token aggregation per user; admin credential checks; signed session validity, expiry, wrong-account rejection and tamper rejection.<br><b>Why it matters:</b> Protects session integrity and makes sure usage for one account is not attributed to another.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Execution results</h2>
+  <table>
+    <thead><tr><th>Command</th><th>Outcome</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td><code>npm test</code></td><td><b style="color:#147d52">PASS</b></td><td>40 tests reported; 40 passed; 0 failed; 0 skipped; 0 todo; approximately 1.34 seconds.</td></tr>
+      <tr><td><code>npm run typecheck</code></td><td><b style="color:#147d52">PASS</b></td><td><code>tsc --noEmit</code> completed with exit code 0.</td></tr>
+    </tbody>
+  </table>
+  <h2>8. Quality observations and limitations</h2>
+  <h3>Covered well by this run</h3>
+  <ul>
+    <li>HTTP route integration is verified against the actual running Express process, not only mocked handlers.</li>
+    <li>Authentication, authorization gates and public-vs-private publication behavior are exercised end-to-end.</li>
+    <li>Prompt, theme and template boundaries include both accepted limits and malformed/rejected cases.</li>
+    <li>Regression checks verify the main injected service seams and renderer variants without requiring paid AI or MongoDB.</li>
+  </ul>
+  <h3>Known limitations to consider</h3>
+  <ul>
+    <li>Logout clears the browser cookie, but signed sessions are stateless; a copied token can remain valid until its expiry. Immediate server-side revocation would require a revocation mechanism and a dedicated test.</li>
+    <li>Real-provider and real-database adapters are not exercised in this offline run; they need configured integration environments and safe test credentials.</li>
+    <li>The in-memory server test cannot establish persistence, multi-instance consistency, or durability.</li>
+    <li>No coverage report, browser automation, performance thresholds or security penetration assessment was produced.</li>
+    <li>The test server allocates and releases a free local port before startup; as with any port reservation pattern, another process could theoretically claim that port in the small interval before binding.</li>
+  </ul>
+
+  <h2>9. Repeatable test instructions</h2>
+  <ol>
+    <li>Install project dependencies from the repository root with <code>npm install</code> if not already installed.</li>
+    <li>Run the full test suite: <code>npm test</code>.</li>
+    <li>Run the TypeScript compiler check: <code>npm run typecheck</code>.</li>
+    <li>For focused tests, use <code>node --import tsx --test tests/http.test.ts</code> or <code>node --import tsx --test tests/validation.test.ts</code>.</li>
+  </ol>
+  <p>Do not configure real provider or database secrets for the automated HTTP test. It sets explicit empty provider/database variables and supplies disposable test-only admin values to its child process.</p>
+
+  <h2>10. Test artifacts and traceability</h2>
+  <table>
+    <thead><tr><th>Artifact</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>tests/patterns.test.ts</code></td><td>Existing service, pattern, rendering, authorization and regression suite.</td></tr>
+      <tr><td><code>tests/http.test.ts</code></td><td>New real-server HTTP black-box tests for API behavior and lifecycle.</td></tr>
+      <tr><td><code>tests/validation.test.ts</code></td><td>New white-box input-boundary and schema validation cases.</td></tr>
+      <tr><td><code>docs/WebCraft-AI-Testing-Report.html</code></td><td>Editable source for this report.</td></tr>
+      <tr><td><code>docs/WebCraft-AI-Testing-Report.pdf</code></td><td>Portable report rendered from the HTML source.</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Prepared from automated test output and repository test/code inspection. Results apply to the code and local test configuration at the time of this run.</p>
+  <footer>WebCraft AI · Software Testing Report · 10 December 2026</footer>
+</body>
+</html>

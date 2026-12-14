@@ -27,3 +27,30 @@ export enum TemplateStatus {
   DRAFT = "DRAFT",
   PUBLISHED = "PUBLISHED",
 }
+
+/** First-release application roles. */
+export enum UserRole {
+  PLATFORM_ADMIN = "PLATFORM_ADMIN",
+  STANDARD_USER = "STANDARD_USER",
+}
+
+/** Lifecycle state for administrator-issued, single-use invitations. */
+export enum InvitationStatus {
+  PENDING = "PENDING",
+  ACCEPTED = "ACCEPTED",
+  EXPIRED = "EXPIRED",
+  REVOKED = "REVOKED",
+}
+
+/** Requirement classification approved for the MVP. */
+export enum RequirementType {
+  FUNCTIONAL = "FUNCTIONAL",
+  NON_FUNCTIONAL = "NON_FUNCTIONAL",
+  CONSTRAINT = "CONSTRAINT",
+}
+
+export enum RequirementStatus {
+  DRAFT = "DRAFT",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}

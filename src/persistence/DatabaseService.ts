@@ -19,7 +19,7 @@
  *   - If it grows, split into UserRepository + TemplateRepository.
  * ============================================================================
  */
-import { Template, TemplateVersion, UsageSummary, User } from "../domain/models";
+import { Invitation, RequirementItem, RequirementsProject, Template, TemplateVersion, UsageSummary, User } from "../domain/models";
 
 export interface DatabaseService {
   /** Open the connection and prepare indexes. Call once at start-up. */
@@ -29,6 +29,25 @@ export interface DatabaseService {
   findUser(id: string): Promise<User | null>;
   /** Create a user and return it with its generated id. */
   saveUser(user: Omit<User, "id"> | User): Promise<User>;
+  findUserByEmail(email: string): Promise<User | null>;
+  deleteUserData(userId: string): Promise<void>;
+
+  // ----- invitations -----
+  saveInvitation(invitation: Omit<Invitation, "id"> | Invitation): Promise<Invitation>;
+  findInvitationByTokenHash(tokenHash: string): Promise<Invitation | null>;
+  listInvitations(): Promise<Invitation[]>;
+  revokeInvitation(id: string): Promise<boolean>;
+  consumeInvitation(id: string, acceptedUserId: string): Promise<boolean>;
+
+  // ----- requirements projects and items -----
+  saveRequirementsProject(project: Omit<RequirementsProject, "id"> | RequirementsProject): Promise<RequirementsProject>;
+  findRequirementsProject(id: string): Promise<RequirementsProject | null>;
+  listRequirementsProjects(ownerId: string): Promise<RequirementsProject[]>;
+  deleteRequirementsProject(id: string): Promise<boolean>;
+  saveRequirement(item: Omit<RequirementItem, "id"> | RequirementItem): Promise<RequirementItem>;
+  findRequirement(id: string): Promise<RequirementItem | null>;
+  listRequirements(projectId: string): Promise<RequirementItem[]>;
+  deleteRequirement(id: string): Promise<boolean>;
 
   // ----- templates -----
   /** Insert (no id) or update (has id). Returns the stored template with its id. */
