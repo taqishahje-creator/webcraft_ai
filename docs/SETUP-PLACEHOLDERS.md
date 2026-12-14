@@ -19,6 +19,32 @@ fields are supplied.
 | `{{MONGODB_ATLAS_URI}}` | `MONGODB_URI` | Free-tier/production Atlas connection string |
 | `{{MONGODB_DATABASE_NAME}}` | Mongo constructor or environment | Database name; default is `webcraft` |
 
+### MongoDB Atlas setup sequence
+
+1. Open [MongoDB Atlas](https://cloud.mongodb.com/) and sign in.
+2. Create an organization and project if they do not already exist.
+3. Create an M0 free cluster where available.
+4. Open **Database Access** and create a database user with a strong generated password.
+5. Open **Network Access** and add `0.0.0.0/0` only while you need Vercel's dynamic
+   serverless IPs to connect. Review tighter IP controls later if Atlas offers a
+   free/static-IP integration.
+6. Open **Database → Connect → Drivers**, choose Node.js, and copy the URI.
+7. Replace `<password>` in the URI and place it in `.env`:
+
+   ```text
+   MONGODB_URI=mongodb+srv://<username>:<url-encoded-password>@<cluster-host>/webcraft?retryWrites=true&w=majority
+   MONGODB_DATABASE_NAME=webcraft
+   ```
+
+8. Run `npm run db:check`.
+9. Confirm the output reports `MongoDB connected: database=webcraft`.
+10. Start the app with `npm run dev`; `/api/health` should report
+    `"database":"mongodb"` and templates/data will persist across restarts.
+
+For Vercel, add `MONGODB_URI` and `MONGODB_DATABASE_NAME` under **Project →
+Settings → Environment Variables** for Production and Preview. Mark the URI as
+sensitive/secret.
+
 ## 2. AI and consent values
 
 | Placeholder | Where it goes | Purpose |

@@ -18,7 +18,10 @@ export class MongoDatabaseService implements DatabaseService {
   private db!: Db; // assigned in connect()
 
   constructor(uri: string, private readonly dbName = "webcraft") {
-    this.client = new MongoClient(uri);
+    this.client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 10_000,
+      connectTimeoutMS: 10_000,
+    });
   }
 
   /** Connect and create indexes for the queries used below. */

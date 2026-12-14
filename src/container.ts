@@ -46,7 +46,7 @@ export async function buildContainer(env = process.env) {
   // --- infrastructure: the two swappable seams ---
   // Repository: real MongoDB if MONGODB_URI is set, otherwise in-memory (dev mode).
   const db: DatabaseService = env.MONGODB_URI
-    ? new MongoDatabaseService(env.MONGODB_URI)
+    ? new MongoDatabaseService(env.MONGODB_URI, env.MONGODB_DATABASE_NAME || "webcraft")
     : new InMemoryDatabaseService();
   await db.connect();
   await db.saveUser({
