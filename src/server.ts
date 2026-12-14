@@ -361,6 +361,10 @@ const host = process.env.HOST ?? "127.0.0.1";
 
 // Build the object graph NOW (not on the first request) so the log shows which
 // database/AI were picked, and a bad MONGODB_URI fails fast instead of on first use.
-getContainer()
-  .then(() => app.listen(port, host, () => console.log(`[webcraft] running at http://${host}:${port}`)))
-  .catch((err) => { console.error("[webcraft] startup failed:", err.message); process.exit(1); });
+if (!process.env.VERCEL) {
+  getContainer()
+    .then(() => app.listen(port, host, () => console.log(`[webcraft] running at http://${host}:${port}`)))
+    .catch((err) => { console.error("[webcraft] startup failed:", err.message); process.exit(1); });
+}
+
+export default app;
