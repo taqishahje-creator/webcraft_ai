@@ -1,6 +1,5 @@
-import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 import { ValidationError } from "../domain/errors";
+import { ServiceUnavailableError } from "../domain/errors";
 
 export interface ExtractedDocument {
   fileName: string;
@@ -31,19 +30,32 @@ export class DocumentExtractionService {
       return { fileName, text: data.toString("utf8").replace(/^\uFEFF/, "").trim() };
     }
     if (lower.endsWith(".docx")) {
-      const result = await mammoth.extractRawText({ buffer: data });
-      return { fileName, text: result.value.trim() };
+      try {
+        const mammoth = await import("mammoth");
+        const result = await mammoth.default.extractRawText({ buffer: data });
+        return { fileName, text: result.value.trim() };
+      } catch (error) {
+        throw new ServiceUnavailableError(`DOCX extraction is unavailable: ${(error as Error).message}`);
+      }
     }
     if (lower.endsWith(".pdf")) {
-      const parser = new PDFParse({ data });
+      let parser: {
+        getText(): Promise<{ text: string; pages?: unknown[] }>;
+        destroy(): Promise<void>;
+      } | undefined;
       try {
+        const pdfParse = await import("pdf-parse");
+        parser = new pdfParse.PDFParse({ data });
         const result = await parser.getText();
         const pageCount = result.pages?.length ?? 0;
         if (pageCount > this.maxPdfPages) throw new ValidationError("A PDF exceeds the 25-page limit.");
         if (!result.text.trim()) throw new ValidationError("The PDF has no searchable text. OCR is not enabled.");
         return { fileName, text: result.text.trim(), pageCount };
+      } catch (error) {
+        if (error instanceof ValidationError) throw error;
+        throw new ServiceUnavailableError(`PDF extraction is unavailable: ${(error as Error).message}`);
       } finally {
-        await parser.destroy();
+        if (parser) await parser.destroy();
       }
     }
     throw new ValidationError("Only PDF, DOCX, TXT and Markdown files are supported.");
