@@ -111,6 +111,19 @@ src/app/          Next.js route example (reference only)
 
 Typecheck: `npm run typecheck`
 
+## Continuous integration and delivery
+
+- Every push or pull request targeting `main` runs the GitHub Actions CI workflow.
+- CI installs dependencies with `npm ci`, runs TypeScript verification, executes all
+  black-box/white-box/regression tests, and audits production dependencies.
+- GitHub remains the source-control and CI gate. Vercel performs an independent
+  production build and deploy for a verified `main` branch commit.
+- The current production URL is
+  [`https://webcraftai-nine.vercel.app/`](https://webcraftai-nine.vercel.app/).
+- Production secrets are configured in Vercel, never in source or `.env.example`.
+- Rollback is performed by redeploying or promoting the last known-good Vercel
+  deployment; the process remains auditable by commit and deployment ID.
+
 ## Architecture and requirements dossier
 
 The detailed architecture, design decisions, patterns, classes and interfaces, functional/non-functional requirements, UML class diagram, and activity diagrams are available in the [PDF report](docs/WebCraft-AI-Architecture-and-Requirements.pdf). The [editable HTML source](docs/WebCraft-AI-Architecture-and-Requirements.html) is included alongside it.

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebCraft AI — Project and CI/CD Completion Report</title>
+  <style>
+    :root { --ink:#172033; --muted:#607089; --line:#dfe5ef; --violet:#6259d7; --page:#eef1f7; }
+    @page { size:A4; margin:16mm 14mm 16mm 14mm; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,sans-serif; color:var(--ink); background:var(--page); line-height:1.48; }
+    .sheet { max-width:980px; margin:24px auto; background:#fff; box-shadow:0 12px 40px #1a223520; }
+    section { padding:38px 52px; border-bottom:1px solid var(--line); break-inside:avoid; }
+    .cover { min-height:250mm; display:flex; flex-direction:column; justify-content:center; background:linear-gradient(145deg,#161b2f,#30296a); color:#fff; text-align:center; }
+    .cover h1 { font-size:42px; margin:0 0 14px; }
+    .cover p { font-size:18px; color:#cbd1e4; max-width:680px; margin:8px auto; }
+    .meta { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:26px; }
+    .meta span { border:1px solid #ffffff30; border-radius:999px; padding:8px 12px; background:#ffffff12; font-size:12px; }
+    h2 { color:#2d3155; font-size:25px; margin:0 0 18px; }
+    h3 { color:#4e46a6; font-size:16px; margin:22px 0 8px; }
+    p { margin:8px 0; }
+    .lead { font-size:16px; color:#526179; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .card { border:1px solid var(--line); border-radius:12px; padding:15px; background:#fbfcff; break-inside:avoid; }
+    .card b { display:block; color:#40389a; margin-bottom:5px; }
+    .metric { text-align:center; border:1px solid var(--line); border-radius:12px; padding:20px 12px; background:#f8f8ff; }
+    .metric strong { display:block; font-size:32px; color:#554bb7; }
+    .metric span { color:var(--muted); font-size:12px; }
+    table { width:100%; border-collapse:collapse; margin:12px 0; font-size:12px; }
+    th { background:#efeffa; color:#413b91; text-align:left; }
+    th,td { border:1px solid var(--line); padding:9px; vertical-align:top; }
+    code { background:#f2f4f8; border-radius:4px; padding:2px 5px; font-family:Consolas,monospace; }
+    .status { display:inline-block; border-radius:999px; background:#e8f7ef; color:#14744c; padding:4px 8px; font-size:11px; font-weight:bold; }
+    .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+    .step { text-align:center; border:1px solid #dadcf1; border-radius:10px; padding:12px 7px; background:#fafaff; font-size:11px; }
+    .step b { display:block; color:#554bb7; margin-bottom:5px; }
+    ul { margin:8px 0 8px 20px; }
+    li { margin:5px 0; }
+    .footer { text-align:center; color:#7a8498; font-size:11px; }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <section class="cover">
+      <h1>WebCraft AI</h1>
+      <p>Project Completion, Verification and Continuous Delivery Report</p>
+      <p>AI design studio, requirements workspace, authentication foundation, persistent data and Vercel deployment</p>
+      <div class="meta">
+        <span>Production: webcraftai-nine.vercel.app</span>
+        <span>Database: MongoDB Atlas</span>
+        <span>CI: GitHub Actions</span>
+        <span>Delivery: Vercel</span>
+        <span>15 December 2026</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>1. Executive summary</h2>
+      <p class="lead">WebCraft AI is a deployed TypeScript application that combines an AI-assisted interface studio with an analyzed requirements workflow. The project uses a pattern-based architecture, real HTTP integration tests, white-box boundary tests, in-memory regression coverage, MongoDB Atlas production persistence, Firebase authentication foundations and Vercel continuous delivery.</p>
+      <div class="grid three" style="margin-top:20px">
+        <div class="metric"><strong>46</strong><span>automated tests passed</span></div>
+        <div class="metric"><strong>0</strong><span>high or critical production dependencies unresolved</span></div>
+        <div class="metric"><strong>200</strong><span>production health endpoint response</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Completed product capabilities</h2>
+      <div class="grid">
+        <div class="card"><b>AI design studio</b>Prompt-based component generation, responsive previews, refinements, starter templates, saved drafts and published templates.</div>
+        <div class="card"><b>Requirements workspace</b>Pasted text and supported file input, draft extraction, classification, uncertainty flags, story-point recommendations and CSV export.</div>
+        <div class="card"><b>Document ingestion</b>PDF, DOCX, TXT and Markdown text extraction with confirmed file-count and upload limits.</div>
+        <div class="card"><b>Identity foundation</b>Administrator authentication, Firebase web configuration, Google redirect flow, Firebase ID-token verification service and invite lifecycle.</div>
+        <div class="card"><b>Durable persistence</b>MongoDB Atlas adapter, owner-scoped repositories, templates, usage, invitations and requirements collections.</div>
+        <div class="card"><b>Server deployment</b>Express application exported for Vercel serverless execution with static public assets and API routing.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. System architecture</h2>
+      <h3>Layered composition</h3>
+      <div class="flow">
+        <div class="step"><b>Browser</b>HTML, Firebase Auth, requirements UI</div>
+        <div class="step"><b>HTTP</b>Express API and middleware</div>
+        <div class="step"><b>Services</b>Facades and application logic</div>
+        <div class="step"><b>Data</b>MongoDB or in-memory repository</div>
+        <div class="step"><b>Providers</b>Gemini, Firebase, Vercel</div>
+      </div>
+      <h3>Applied engineering patterns</h3>
+      <table>
+        <tr><th>Pattern</th><th>Implementation</th><th>Benefit</th></tr>
+        <tr><td>Repository</td><td><code>DatabaseService</code>, MongoDB and in-memory implementations</td><td>Swappable persistence and isolated tests</td></tr>
+        <tr><td>Strategy</td><td><code>AIProvider</code>, Gemini and mock providers</td><td>Offline operation and vendor isolation</td></tr>
+        <tr><td>Adapter</td><td><code>GeminiProvider</code>, Firebase authentication service</td><td>External SDK details stay outside domain logic</td></tr>
+        <tr><td>Facade</td><td>Generation, template, preview and requirements services</td><td>Small HTTP-layer dependencies</td></tr>
+        <tr><td>Builder / Renderer</td><td>Prompt builder and component renderer registry</td><td>Controlled generation and rendering</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>4. AI-generated test program</h2>
+      <p>The test suite contains 46 automated cases across HTTP black-box behavior, white-box boundaries, pattern regressions and real-server integration. The suite is intentionally repeatable and uses an offline mock provider, avoiding paid API calls during verification.</p>
+      <table>
+        <tr><th>Test class</th><th>Purpose</th><th>Verified examples</th></tr>
+        <tr><td>Black-box HTTP</td><td>Test the public API as an external caller</td><td>Health, authentication, generation, templates, publication, embeds, requirements and logout</td></tr>
+        <tr><td>White-box validation</td><td>Exercise input boundaries and malformed values</td><td>Prompt length, component schema, theme CSS, title limits and enum values</td></tr>
+        <tr><td>Pattern regressions</td><td>Verify abstraction and strategy behavior</td><td>Provider substitution, retries, ownership, renderer coverage and usage aggregation</td></tr>
+        <tr><td>Requirements regressions</td><td>Confirm draft, review and export behavior</td><td>Consent, minimum text, draft status, CSV attachment and file-count limit</td></tr>
+      </table>
+      <h3>Representative AI-assisted test scenarios</h3>
+      <ul>
+        <li>Generate a login form with valid input and verify preview, usage and generated specification.</li>
+        <li>Reject prompts below the 5-character minimum and above the 2,000-character maximum.</li>
+        <li>Verify owner-only template access and public-embed publication rules.</li>
+        <li>Create requirements from mixed content and retain every extracted item as DRAFT.</li>
+        <li>Export reviewed requirements to CSV and preserve classification and source fields.</li>
+        <li>Reject four uploaded source files when the first-release limit is three files.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Verification and quality evidence</h2>
+      <table>
+        <tr><th>Check</th><th>Recorded result</th><th>Status</th></tr>
+        <tr><td>TypeScript typecheck</td><td><code>npm run typecheck</code> completed successfully</td><td><span class="status">PASS</span></td></tr>
+        <tr><td>Automated suite</td><td><code>npm test</code>: 46 tests passed, 0 failed</td><td><span class="status">PASS</span></td></tr>
+        <tr><td>MongoDB check</td><td>Atlas database <code>webcraft</code> responded with a successful ping</td><td><span class="status">PASS</span></td></tr>
+        <tr><td>Production deployment</td><td>Express application deployed to Vercel serverless adapter</td><td><span class="status">PASS</span></td></tr>
+        <tr><td>Production homepage</td><td><code>GET /</code> returned HTTP 200</td><td><span class="status">PASS</span></td></tr>
+        <tr><td>Production health</td><td><code>GET /api/health</code> returned database <code>mongodb</code></td><td><span class="status">PASS</span></td></tr>
+        <tr><td>Dependency audit</td><td>Production audit reported no unresolved high/critical vulnerabilities</td><td><span class="status">PASS</span></td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>6. Continuous integration</h2>
+      <p>GitHub Actions provides a deterministic quality gate for <code>main</code> pushes and pull requests. The workflow checks out source, selects Node.js 26, performs a clean dependency install, typechecks, runs all test groups and audits production dependencies.</p>
+      <h3>Workflow file</h3>
+      <p><code>.github/workflows/ci.yml</code></p>
+      <h3>CI process</h3>
+      <div class="flow">
+        <div class="step"><b>1. Trigger</b>Push or PR to main</div>
+        <div class="step"><b>2. Install</b>npm ci from lockfile</div>
+        <div class="step"><b>3. Verify</b>TypeScript and tests</div>
+        <div class="step"><b>4. Audit</b>Production dependency check</div>
+        <div class="step"><b>5. Gate</b>Merge or block result</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>7. Continuous delivery</h2>
+      <p>The delivery strategy is continuous deployment to Vercel after the source branch and Vercel production pipeline succeed. GitHub is the source of record; Vercel builds the application, packages the Express serverless function and aliases the production domain.</p>
+      <div class="flow">
+        <div class="step"><b>1. Develop</b>Feature branch and local tests</div>
+        <div class="step"><b>2. Submit</b>Pull request to main</div>
+        <div class="step"><b>3. CI gate</b>GitHub Actions passes</div>
+        <div class="step"><b>4. Merge</b>Approved commit on main</div>
+        <div class="step"><b>5. Deliver</b>Vercel preview and production</div>
+      </div>
+      <h3>Deployment controls</h3>
+      <ul>
+        <li>Production and preview environments use separate Vercel environment-variable settings.</li>
+        <li><code>MONGODB_URI</code> is stored as a sensitive Vercel secret.</li>
+        <li><code>MONGODB_DATABASE_NAME</code> is configured as <code>webcraft</code>.</li>
+        <li>Deployment results are traceable by commit and Vercel deployment ID.</li>
+        <li>Rollback is available through Vercel’s prior successful deployment history.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>8. Security and operational controls</h2>
+      <div class="grid">
+        <div class="card"><b>Secrets</b>.env is ignored, credentials are excluded from Git and sensitive Vercel values are hidden.</div>
+        <div class="card"><b>Authentication</b>HttpOnly cookies, signed sessions, Firebase ID-token verification and owner authorization checks.</div>
+        <div class="card"><b>Input controls</b>Schema validation, JSON limits, prompt limits, file extensions, file size and PDF page limits.</div>
+        <div class="card"><b>Persistence</b>Owner IDs isolate private templates, usage and requirements data in MongoDB or in-memory repositories.</div>
+        <div class="card"><b>Public sharing</b>Embeds require published public templates and the existing origin restriction point is centralized.</div>
+        <div class="card"><b>Delivery audit</b>Git commit history and Vercel deployment identifiers provide release traceability.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>9. Database and deployment evidence</h2>
+      <table>
+        <tr><th>Area</th><th>Configuration</th><th>Observed result</th></tr>
+        <tr><td>MongoDB Atlas</td><td><code>webcraft</code> database on Atlas cluster</td><td>Ping and collection check succeeded</td></tr>
+        <tr><td>Local runtime</td><td><code>MONGODB_URI</code> and <code>MONGODB_DATABASE_NAME</code></td><td>Startup log: database=MongoDB</td></tr>
+        <tr><td>Vercel production</td><td><code>MONGODB_URI</code> sensitive secret plus database config</td><td><code>/api/health</code> reports MongoDB</td></tr>
+        <tr><td>Serverless routing</td><td><code>api/index.ts</code> exports Express and <code>vercel.json</code> rewrites</td><td>Homepage and API route load successfully</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>10. Future insights and strategic direction</h2>
+      <ul>
+        <li><b>Deployment observability:</b> add structured runtime metrics for latency, success/failure rate and provider usage.</li>
+        <li><b>Authentication operations:</b> add invite delivery, session revocation monitoring and account lifecycle administration.</li>
+        <li><b>Requirements quality:</b> add curated evaluation datasets and measurable extraction-accuracy thresholds.</li>
+        <li><b>Estimation evolution:</b> preserve user overrides and outcomes so a future trained estimator can be validated against actual delivery history.</li>
+        <li><b>CI/CD maturity:</b> add preview-environment smoke tests, database migration checks and release promotion policies.</li>
+        <li><b>Cost controls:</b> keep server-side quotas and provider usage budgets visible as applications scale.</li>
+      </ul>
+    </section>
+
+    <section class="footer">
+      <p>WebCraft AI — Project and CI/CD Completion Report</p>
+      <p>Generated from verified workspace, test runner, MongoDB and Vercel production evidence</p>
+    </section>
+  </main>
+</body>
+</html>
