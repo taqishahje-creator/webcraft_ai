@@ -5,6 +5,7 @@
 
 # Private provider credentials; never commit downloaded key files.
 docs/webcraft-ai-secrets/
+docs/secrets-env/
 *firebase-adminsdk*.json
 
 # Dependencies
