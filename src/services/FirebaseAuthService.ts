@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
-import { App, cert, getApps, initializeApp as initializeFirebaseApp } from "firebase-admin/app";
-import { getAuth, DecodedIdToken } from "firebase-admin/auth";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { DatabaseService } from "../persistence/DatabaseService";
 import { ForbiddenError, ServiceUnavailableError, UnauthorizedError } from "../domain/errors";
 import { Session, User } from "../domain/models";
+
+interface FirebaseAdminApp {
+  name: string;
+}
 
 interface FirebaseSessionClaims {
   sub: "firebase";
@@ -15,7 +17,9 @@ interface FirebaseSessionClaims {
 
 /** Verifies Firebase ID tokens and creates WebCraft's own server-signed session. */
 export class FirebaseAuthService {
-  private readonly app: App | null;
+  private readonly app: FirebaseAdminApp | null;
+  private initializationPromise: Promise<void> | null = null;
+  private authVerifier: ((idToken: string) => Promise<{ email?: string; uid: string }>) | null = null;
   private readonly sessionSecret: string;
   private readonly lifetimeSeconds = 8 * 60 * 60;
 
@@ -30,7 +34,7 @@ export class FirebaseAuthService {
     this.app = this.initializeAdmin(serviceAccountJson, serviceAccountFile);
   }
 
-  private initializeAdmin(serviceAccountJson: string | undefined, serviceAccountFile: string | undefined): App | null {
+  private initializeAdmin(serviceAccountJson: string | undefined, serviceAccountFile: string | undefined): FirebaseAdminApp | null {
     if (!serviceAccountJson && !serviceAccountFile) return null;
     try {
       let credentials: Record<string, unknown>;
@@ -43,23 +47,41 @@ export class FirebaseAuthService {
       if (credentials.project_id && this.projectId && credentials.project_id !== this.projectId) {
         throw new Error("Firebase service-account project does not match FIREBASE_PROJECT_ID.");
       }
-      if (getApps().length) return getApps()[0];
-      return initializeFirebaseApp({
-        credential: cert(credentials),
-        projectId: this.projectId,
-      });
+      this.initializationPromise = this.initializeFirebaseModules(credentials);
+      return { name: "__firebase_admin_deferred__" };
     } catch (error) {
       console.error("[webcraft] Firebase Admin configuration is invalid:", (error as Error).message);
       return null;
     }
   }
 
+  private async initializeFirebaseModules(credentials: Record<string, unknown>): Promise<void> {
+    try {
+      const [{ cert, getApps, initializeApp }, { getAuth }] = await Promise.all([
+        import("firebase-admin/app"),
+        import("firebase-admin/auth"),
+      ]);
+      const app = getApps()[0] ?? initializeApp({
+        credential: cert(credentials),
+        projectId: this.projectId,
+      });
+      this.authVerifier = async (idToken: string) => {
+        const decoded = await getAuth(app).verifyIdToken(idToken);
+        return { email: decoded.email, uid: decoded.uid };
+      };
+    } catch (error) {
+      console.error("[webcraft] Firebase Admin modules could not be initialized:", (error as Error).message);
+    }
+  }
+
   async createSession(idToken: unknown): Promise<{ token: string; user: User }> {
     if (!this.app) throw new ServiceUnavailableError("Firebase server authentication is not configured.");
     if (typeof idToken !== "string" || !idToken) throw new UnauthorizedError("A Firebase ID token is required.");
-    let decoded: DecodedIdToken;
+    if (this.initializationPromise) await this.initializationPromise;
+    if (!this.authVerifier) throw new ServiceUnavailableError("Firebase server authentication could not be initialized.");
+    let decoded: { email?: string; uid: string };
     try {
-      decoded = await getAuth(this.app).verifyIdToken(idToken);
+      decoded = await this.authVerifier(idToken);
     } catch {
       throw new UnauthorizedError("Firebase sign-in could not be verified.");
     }
