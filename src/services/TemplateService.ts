@@ -13,7 +13,7 @@
  * MANAGEMENT RULES (guide 3.1) - this is the class the guide flags as a
  * God-Class risk, so it is deliberately kept thin:
  *   - One public method = one use case; shared steps are private helpers.
- *   - No Mongo queries here: all data access goes through DatabaseService.
+ *   - No SQL here: all data access goes through DatabaseService.
  *   - EmbedService is NOT a dependency (separate read-only entry point).
  *   - If it still grows: introduce Mediator (guide P2) or split the class.
  * ============================================================================
@@ -26,7 +26,18 @@ import { ComponentSpec, Session, Template } from "../domain/models";
 import { TemplateStatus, Visibility } from "../domain/enums";
 import { NotFoundError } from "../domain/errors";
 
-export interface CreateTemplateInput { title: string; specification: ComponentSpec; }
+export interface CreateTemplateInput {
+  title: string;
+  specification: ComponentSpec;
+  /** History entry this design came from; it is linked to the saved template. */
+  generationId?: string;
+}
+
+/** Port to the RAG store so saved designs can inspire the owner's future generations. */
+export interface TemplateIndexer {
+  indexTemplate(template: Template): Promise<void>;
+  removeTemplate(templateId: string): Promise<void>;
+}
 export interface UpdateTemplateInput { title?: string; specification?: ComponentSpec; }
 
 export class TemplateService {
@@ -34,7 +45,8 @@ export class TemplateService {
     private readonly db: DatabaseService,       // Repository
     private readonly validator: SchemaValidator,
     private readonly auth: AuthService,
-    private readonly preview: PreviewService
+    private readonly preview: PreviewService,
+    private readonly indexer?: TemplateIndexer
   ) {}
 
   // ------------------------------ use cases ------------------------------
@@ -43,8 +55,8 @@ export class TemplateService {
   async createTemplate(session: Session, input: CreateTemplateInput): Promise<Template> {
     const draft: Omit<Template, "id"> = {
       ownerId: session.userId,
-      title: input.title.trim(),
-      componentType: input.specification.type,
+      title: String(input.title ?? "").trim(),
+      componentType: input.specification?.type,
       visibility: Visibility.PRIVATE, // new templates start private...
       status: TemplateStatus.DRAFT,   // ...and unpublished
       specification: input.specification,
@@ -53,6 +65,8 @@ export class TemplateService {
     this.validator.validateTemplate(draft);
     const saved = await this.db.saveTemplate(draft);
     await this.snapshot(saved); // history entry
+    if (input.generationId) await this.db.attachGenerationToTemplate(input.generationId, session.userId, saved.id);
+    await this.indexer?.indexTemplate(saved);
     return saved;
   }
 
@@ -82,7 +96,10 @@ export class TemplateService {
     this.validator.validateTemplate(updated);
 
     const saved = await this.db.saveTemplate(updated);
-    if (input.specification) await this.snapshot(saved);
+    if (input.specification) {
+      await this.snapshot(saved);
+      await this.indexer?.indexTemplate(saved);
+    }
     return saved;
   }
 
@@ -91,6 +108,7 @@ export class TemplateService {
     const template = await this.load(id);
     this.auth.verifyOwnership(session, template);
     await this.db.deleteTemplate(id);
+    await this.indexer?.removeTemplate(id);
   }
 
   /** Use case: make a template public so EmbedService can serve it. */

@@ -83,9 +83,12 @@
     .starter-card{transition:border-color .2s,box-shadow .2s}.starter-card:hover{transform:none}
     @media(max-width:1050px){.templates{grid-template-columns:repeat(2,1fr)}.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.starter-grid{grid-template-columns:1fr}}
     @media(max-width:1050px){.landing-links{display:none}.template-grid{grid-template-columns:repeat(2,1fr)}.landing-hero h1{font-size:clamp(38px,8vw,62px)}}
-    @media(max-width:620px){.landing-nav{height:68px;padding:0 18px}.landing-brand{font-size:20px}.landing-actions button:first-child{display:none}.landing-actions button{height:38px;padding:0 12px}.landing-hero{padding:32px 18px 58px}.landing-hero h1{margin:16px auto 22px;font-size:42px}.landing-prompt{width:100%;padding:16px 14px 12px}.landing-prompt textarea{height:68px;font-size:14px}.template-strip{width:calc(100% - 36px);margin-top:-26px}.template-grid{grid-template-columns:repeat(2,1fr);gap:8px}.template-preview,.template-preview button{height:120px;min-height:120px}.template-preview span{margin-top:82px}.trust-badge{height:42px}}
+    @media(max-width:620px){.landing-nav{height:68px;padding:0 18px}.landing-brand{font-size:20px}.landing-actions .landing-link-button:first-child{display:none}.landing-actions .landing-link-button{height:38px;padding:0 12px}.landing-hero{padding:32px 18px 58px}.landing-hero h1{margin:16px auto 22px;font-size:42px}.landing-prompt{width:100%;padding:16px 14px 12px}.landing-prompt textarea{height:68px;font-size:14px}.template-strip{width:calc(100% - 36px);margin-top:-26px}.template-grid{grid-template-columns:repeat(2,1fr);gap:8px}.template-preview,.template-preview button{height:120px;min-height:120px}.template-preview span{margin-top:82px}.trust-badge{height:42px}}
     @media(max-width:760px){.sidebar{position:static;width:100%;height:auto;display:block;padding:14px;border-right:0;border-bottom:1px solid #202a3d}.brand{padding-bottom:14px}.sidebar nav{display:flex;overflow:auto}.sidebar nav a{white-space:nowrap}.side-bottom,.eyebrow{display:none}.shell{margin-left:0}.topbar{height:58px;padding:0 20px}.composer,.workspace{grid-template-columns:1fr}.welcome{display:block;padding-top:24px}.badge{display:inline-block;margin-top:14px}.prompt-footer{flex-wrap:wrap}.prompt-footer button{width:100%;margin-left:0}.templates{grid-template-columns:repeat(2,1fr)}.catalog{grid-template-columns:1fr}.usage-panel{display:none}.preview-toolbar{gap:5px}.device-button{padding:7px 6px}.viewport-label{display:none}.preview-wrap{height:520px;padding:12px}.preview-header{align-items:flex-start;padding:12px}.preview-header>div:first-child{padding-top:6px}.chat-log{height:160px}.challenge-list{max-height:250px}.starter-toolbar{align-items:stretch;flex-direction:column}.starter-search{width:100%}.starter-filters{align-self:flex-start}.starter-section-head{align-items:start}.starter-dialog{width:100vw;height:100dvh;border-radius:0}.starter-editor-grid{grid-template-columns:1fr;grid-template-rows:minmax(230px,.8fr) minmax(280px,1fr);overflow:auto}.starter-editor-panel{min-height:0}.starter-edit-log{min-height:80px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+    .landing-link-button{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:800;text-decoration:none;font-size:14px}
+    .landing-link-button.primary{background:linear-gradient(135deg,#6ea8ff,#7c6cff);border-color:transparent;color:#fff}
+    .nav-group{margin:14px 0 4px;padding-left:12px}.nav-group[hidden]{display:none}
   </style>
 </head>
 <body>
@@ -93,7 +96,7 @@
     <nav class="landing-nav" aria-label="Main navigation">
       <div class="landing-brand">Web-Craft <span>AI</span></div>
       <div class="landing-links"><a href="#studio">Product</a><a href="#templates">Templates</a><a href="#published">Published</a></div>
-      <div class="landing-actions"><button type="button" data-open-login>Log in</button><button class="primary" type="button" data-open-login>Get started</button></div>
+      <div class="landing-actions"><a class="landing-link-button" href="/signin">Log in</a><a class="landing-link-button primary" href="/signin">Get started</a></div>
     </nav>
     <main class="landing-hero">
       <div class="trust-badge"><span class="trust-avatars"><i></i><i></i><i></i></span><span>Trusted by <b>250k+ creators</b></span></div>
@@ -117,18 +120,6 @@
       </div>
     </section>
   </section>
-  <dialog class="login-dialog" id="loginDialog" aria-labelledby="loginTitle">
-    <form class="login-card" id="adminLogin">
-      <div class="login-brand">Web-Craft <span>AI</span></div>
-      <h1 id="loginTitle">Welcome back</h1>
-      <p>Sign in to start building and publishing designs.</p>
-      <label>Email<input id="loginEmail" type="email" name="email" autocomplete="username" required></label>
-      <label>Password<input id="loginPassword" type="password" name="password" autocomplete="current-password" required></label>
-      <button id="loginButton" type="submit">Sign in</button>
-      <button id="googleLoginButton" type="button" style="margin-top:8px;background:#fff;color:#172033;border:1px solid #dfe4ee">Continue with Google</button>
-      <div class="login-error" id="loginError" role="alert"></div>
-    </form>
-  </dialog>
   <div id="app" hidden>
   <aside class="sidebar">
     <div class="brand"><span class="brand-mark">✦</span> Web-Craft <em>AI</em></div>
@@ -136,15 +127,25 @@
     <nav>
       <a data-route="studio" href="#studio" class="active">▦ <span>AI Studio</span></a>
       <a data-route="templates" href="#templates">▤ <span>Templates</span></a>
-      <a data-route="forms" href="#forms">▧ <span>Public forms</span></a>
-      <a data-route="library" href="#library">▣ <span>My library</span></a>
-      <a data-route="published" href="#published">↗ <span>Published</span></a>
+      <a data-route="history" href="#history">◷ <span>History</span></a>
       <a data-route="requirements" href="#requirements">✓ <span>Requirements</span></a>
+      <div class="eyebrow nav-group">My work</div>
+      <a data-route="library" href="#library">▣ <span>My library</span></a>
+      <a data-route="publishing" href="#publishing">↗ <span>Publishing</span></a>
+      <a data-route="websites" href="#websites">⌘ <span>My websites</span></a>
+      <div class="eyebrow nav-group">Community</div>
+      <a data-route="published" href="#published">◈ <span>Public gallery</span></a>
+      <a data-route="forms" href="#forms">▧ <span>Public forms</span></a>
+      <div class="eyebrow nav-group" id="navAdminGroup" hidden>Administration</div>
+      <a data-route="users" href="#users" id="navUsers" hidden>☷ <span>Users</span></a>
+      <a data-route="invitations" href="#invitations" id="navInvitations" hidden>✉ <span>Invitations</span></a>
+      <div class="eyebrow nav-group">Account</div>
+      <a data-route="account" href="#account">◐ <span>My account</span></a>
     </nav>
     <div class="side-bottom">
       <div class="usage-panel"><div class="usage-title">AI usage <span>● live</span></div><div class="usage-total" id="creditCount">0</div><div class="usage-caption">credits used · 1 per generation</div><div class="usage-grid"><div><b id="inputTokens">0</b><small>input tokens</small></div><div><b id="outputTokens">0</b><small>output tokens</small></div></div><div class="credit-note">Token counts use provider data when available; mock mode reports estimates.</div></div>
       <div class="upgrade"><b>Build without limits</b><p>Generate, refine, and publish your ideas.</p><button class="primary" type="button" data-route="studio">Create design</button></div>
-      <div class="profile"><i>AD</i><span><b>Administrator</b><small id="adminEmail"></small></span><button class="logout" id="logout" type="button">Sign out</button></div>
+      <div class="profile"><i id="profileInitials">?</i><span><b id="profileName">Account</b><small id="adminEmail"></small></span><button class="logout" id="logout" type="button">Sign out</button></div>
     </div>
   </aside>
   <main class="shell">
@@ -206,8 +207,32 @@
       <div class="catalog" id="myLibrary"></div>
     </section>
     <section class="view" id="view-published">
-      <div class="page-heading"><h1>Published templates</h1><p>Public designs ready to preview and embed in your own website.</p></div>
+      <div class="page-heading"><h1>Public gallery</h1><p>Designs other people have published. Preview them and use them as a starting point. To manage your own, open <a href="#publishing">Publishing</a>.</p></div>
       <div class="catalog" id="publishedTemplates"></div>
+    </section>
+    <section class="view" id="view-history">
+      <div class="page-heading"><h1>History</h1><p>Every design you have generated. Reopen one in the studio or remove it.</p></div>
+      <div class="catalog" id="historyList"></div>
+    </section>
+    <section class="view" id="view-websites">
+      <div class="page-heading"><h1>My websites</h1><p>Link your site, then place any saved design exactly where you want it, just by describing the spot.</p></div>
+      <div id="websitesPanel"></div>
+    </section>
+    <section class="view" id="view-publishing">
+      <div class="page-heading"><h1>Publishing</h1><p>Everything you have saved, with its publishing status, share links and embed code. Publish to list a design in the public gallery; deploy it to your own website from here.</p></div>
+      <div id="publishingPanel"></div>
+    </section>
+    <section class="view" id="view-users">
+      <div class="page-heading"><h1>Users</h1><p>Everyone who has signed up. Suspend an account to block it and sign it out everywhere, or delete it with all its data.</p></div>
+      <div id="usersPanel"></div>
+    </section>
+    <section class="view" id="view-account">
+      <div class="page-heading"><h1>My account</h1><p>Your profile, usage and data controls.</p></div>
+      <div id="accountPanel"></div>
+    </section>
+    <section class="view" id="view-invitations">
+      <div class="page-heading"><h1>Invitations</h1><p>Sign-up is set to invitation only. Invited Google accounts can join; each invitation is single-use and expires after 7 days.</p></div>
+      <div id="invitationsPanel"></div>
     </section>
     <section class="view" id="view-requirements">
       <div class="page-heading"><h1>Requirements analysis</h1><p>Review AI-assisted requirements, resolve uncertainty, approve items, and export CSV.</p></div>
@@ -254,8 +279,6 @@
     </form>
   </dialog>
   <div class="toast" id="toast"></div>
-  <script src="/firebase-config.js"></script>
-  <script type="module" src="/firebase-auth.js"></script>
   <script>
     let spec = null;
     let html = "";
@@ -270,7 +293,6 @@
     let starterEditHtml = "";
     let starterEditRequests = [];
     let renamingStarterId = "";
-    let landingPromptText = "";
     const STARTER_ALIAS_KEY = "webcraft.designStarterNames.v1";
     const $ = id => document.getElementById(id);
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -290,15 +312,20 @@
       const response = await fetch(path, { method, credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:body?JSON.stringify(body):undefined });
       if (response.status === 204) return null;
       const data = await response.json();
-      if (response.status === 401 && path !== "/api/admin/login" && path !== "/api/admin/session") lockWorkspace();
+      if (response.status === 401 && path !== "/api/session") lockWorkspace();
       if (!response.ok) throw new Error(data.error || response.statusText);
       return data;
     }
-    function unlockWorkspace(email) {
-      $("loginGate").hidden=true; $("app").hidden=false; $("adminEmail").textContent=email;
+    function unlockWorkspace(me) {
+      $("loginGate").hidden=true; $("app").hidden=false;
+      const name = me.name || me.email;
+      $("adminEmail").textContent=me.email;
+      $("profileName").textContent=name;
+      $("profileInitials").textContent=name.split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("") || "?";
     }
     function lockWorkspace() {
-      $("app").hidden=true; $("loginGate").hidden=false; $("loginPassword").value="";
+      $("app").hidden=true; $("loginGate").hidden=false;
+      if (window.WebCraftExtras) window.WebCraftExtras.reset();
     }
     async function loadWorkspace() {
       const [health] = await Promise.all([api("/api/health"),refreshUsage(),refreshLibrary(),refreshPublic()]);
@@ -309,11 +336,10 @@
       });
       $("topStatus").textContent=health.ai==="gemini"?"● Gemini AI connected":"● Offline mock AI · add GEMINI_API_KEY for full generation";
       navigate(location.hash.slice(1)||"studio");
-      $("status").textContent="Signed in as administrator.";
     }
     async function refreshUsage() {
       const usage = await api("/api/usage");
-      $("creditCount").textContent = usage.creditsUsed.toLocaleString();
+      $("creditCount").textContent = usage.creditLimit ? `${usage.creditsUsed.toLocaleString()} / ${usage.creditLimit.toLocaleString()}` : usage.creditsUsed.toLocaleString();
       $("inputTokens").textContent = usage.inputTokens.toLocaleString();
       $("outputTokens").textContent = usage.outputTokens.toLocaleString();
     }
@@ -423,7 +449,6 @@
     async function refreshLibrary() {
       const templates = await api("/api/templates");
       renderCatalog("myLibrary", templates, "library", "Your saved designs will appear here.");
-      renderCatalog("publishedTemplates", templates.filter(t => t.status === "PUBLISHED"), "published", "You have not published any templates yet.");
     }
     async function refreshPublic() {
       const [templates, forms] = await Promise.all([api("/api/public/templates"),api("/api/public/forms")]);
@@ -431,17 +456,20 @@
       renderCatalog("publicForms", forms, "forms", "No public forms are available yet. Publish one of your saved forms to list it here.");
     }
     function navigate(view) {
-      const valid = ["studio","templates","forms","library","published","requirements"].includes(view) ? view : "studio";
+      const valid = ["studio","templates","forms","library","publishing","published","requirements","history","websites","users","invitations","account"].includes(view) ? view : "studio";
       document.querySelectorAll(".view").forEach(element => element.classList.toggle("active", element.id === `view-${valid}`));
       document.querySelectorAll("[data-route]").forEach(element => element.classList.toggle("active", element.dataset.route === valid));
-      const labels = { studio:"AI Studio", templates:"Templates", forms:"Public forms", library:"My library", published:"Published templates", requirements:"Requirements analysis" };
+      const labels = { studio:"AI Studio", templates:"Templates", forms:"Public forms", library:"My library", publishing:"Publishing", published:"Public gallery", requirements:"Requirements analysis", history:"History", websites:"My websites", users:"Users", invitations:"Invitations", account:"My account" };
       $("pageTitle").textContent = labels[valid];
       if (valid === "library") refreshLibrary().catch(error => toast(error.message));
       if (valid === "published" || valid === "forms") refreshPublic().catch(error => toast(error.message));
       if (valid === "templates") requestAnimationFrame(resizeStarterPreviews);
       if (valid === "requirements") refreshRequirements().catch(error => toast(error.message));
+      if (window.WebCraftExtras) window.WebCraftExtras.onNavigate(valid);
     }
+    let generationId = null;
     function showPreview(out, label="generated just now") {
+      generationId = out.generationId || null;
       spec = out.spec;
       html = out.preview.html;
       saved = null;
@@ -540,7 +568,7 @@
         const out = await api("/api/generate","POST",{prompt:buildChatPrompt(prompt),style:"Create a complete, polished interface. Use sophisticated responsive CSS, thoughtful typography and spacing, subtle purposeful animations, accessible contrast, realistic copy, and modern interactions. For image-led pages, choose a relevant public image URL without asking the user."});
         showPreview(out);
         await refreshUsage();
-        $("status").textContent=`AI detected ${spec.type}. Save it to keep it.`;
+        $("status").textContent=`AI detected ${spec.type}.${out.references&&out.references.length?` Inspired by: ${out.references.map(r=>r.title).join(", ")}.`:""} Save it to keep it.`;
         pending.remove();
         const summary=assistantDesignSummary();
         chatTurns.push({role:"assistant",text:summary});
@@ -682,7 +710,7 @@
         toast("Requirements draft created");
       } catch(error) { toast(error.message); }
     });
-    $("save").onclick = async () => { try { saved = await api("/api/templates","POST",{title:$("title").value.trim()||"Untitled concept",specification:spec}); $("publish").disabled=false; $("status").textContent="Saved to your library."; await refreshLibrary(); toast("Draft saved"); } catch(error){ $("status").textContent=error.message; } };
+    $("save").onclick = async () => { try { saved = await api("/api/templates","POST",{title:$("title").value.trim()||"Untitled concept",specification:spec,generationId}); $("publish").disabled=false; $("status").textContent="Saved to your library."; await refreshLibrary(); toast("Draft saved"); } catch(error){ $("status").textContent=error.message; } };
     $("publish").onclick = async () => { if (!saved) return; try { await api(`/api/templates/${saved.id}/publish`,"POST"); $("status").textContent="Published and ready to share."; await refreshLibrary(); const shareUrl=location.origin+"/embed/"+saved.id; toast("Published · "+shareUrl); } catch(error){ $("status").textContent=error.message; } };
     $("copy").onclick = async () => { if (!spec) return toast("Generate a design first"); try{await navigator.clipboard.writeText(JSON.stringify(spec,null,2));toast("Specification copied")}catch(error){toast("Clipboard access is unavailable")} };
     $("copyCode").onclick = async () => { if (!html) return toast("Generate a design first"); try{await navigator.clipboard.writeText(html);toast("HTML copied")}catch(error){toast("Clipboard access is unavailable")} };
@@ -738,75 +766,35 @@
     });
     $("prompt").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();$("generate").click()}});
     window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
-    $("adminLogin").addEventListener("submit",async event=>{
-      event.preventDefault(); $("loginError").textContent=""; $("loginButton").disabled=true;
-      try {
-        const result=await api("/api/admin/login","POST",{email:$("loginEmail").value,password:$("loginPassword").value});
-        $("adminLogin").reset();
-        if ($("loginDialog").open) $("loginDialog").close();
-        unlockWorkspace(result.email);
-        await loadWorkspace();
-        if (landingPromptText) {
-          $("prompt").value=landingPromptText;
-          $("promptCount").textContent=`${landingPromptText.length} / 500`;
-          landingPromptText="";
-          $("prompt").focus();
-        }
-      } catch(error) { $("loginError").textContent=error.message; }
-      finally { $("loginButton").disabled=false; }
-    });
     $("logout").addEventListener("click",async()=>{
-      try {
-        await Promise.all([
-          api("/api/admin/logout","POST"),
-          api("/api/firebase/logout","POST"),
-        ]);
-        if (window.firebaseAuth) await window.firebaseAuth.signOut();
-        lockWorkspace();
-      }
-      catch(error) { toast(error.message); }
+      try { await api("/api/logout","POST"); } catch(error) { /* already signed out */ }
+      lockWorkspace();
     });
-    $("googleLoginButton").addEventListener("click",async()=>{
-      $("loginError").textContent="";
-      $("googleLoginButton").disabled=true;
-      try {
-        if (!window.firebaseAuth) throw new Error("Google sign-in is still loading. Try again in a moment.");
-        await window.firebaseAuth.signInWithGoogle();
-      } catch(error) {
-        $("loginError").textContent=error.message;
-        $("googleLoginButton").disabled=false;
-      }
-    });
-    window.addEventListener("firebase-signed-in",async event=>{
-      if ($("loginDialog").open) $("loginDialog").close();
-      unlockWorkspace(event.detail.email);
-      await loadWorkspace();
-    });
-    window.addEventListener("firebase-sign-in-error",event=>{
-      $("loginError").textContent=event.detail;
-      $("googleLoginButton").disabled=false;
-    });
-    document.querySelectorAll("[data-open-login]").forEach(button=>button.addEventListener("click",()=>$("loginDialog").showModal()));
-    $("loginDialog").addEventListener("click",event=>{if(event.target===$("loginDialog"))$("loginDialog").close()});
+    // Landing page: remember what the visitor typed, then send them to sign in.
+    const rememberLandingPrompt = text => { try { sessionStorage.setItem("wc_landing_prompt", text); } catch(error) { /* private mode */ } };
     $("landingPrompt").addEventListener("submit",event=>{
       event.preventDefault();
       const text=$("landingPromptText").value.trim();
       if (!text) { $("landingPromptText").focus(); return; }
-      landingPromptText=text;
-      $("loginDialog").showModal();
+      rememberLandingPrompt(text);
+      location.href="/signin";
     });
     document.querySelectorAll("[data-landing-template]").forEach(button=>button.addEventListener("click",()=>{
-      $("landingPromptText").value=button.dataset.landingTemplate;
-      landingPromptText=button.dataset.landingTemplate;
-      $("loginDialog").showModal();
+      rememberLandingPrompt(button.dataset.landingTemplate);
+      location.href="/signin";
     }));
-    Promise.any([
-      api("/api/firebase/session"),
-      api("/api/admin/session"),
-    ]).then(async session=>{
-      unlockWorkspace(session.email);
+    api("/api/session").then(async me=>{
+      unlockWorkspace(me);
       await loadWorkspace();
+      let pending = null;
+      try { pending = sessionStorage.getItem("wc_landing_prompt"); sessionStorage.removeItem("wc_landing_prompt"); } catch(error) { /* ignore */ }
+      if (pending) {
+        $("prompt").value=pending.slice(0,500);
+        $("promptCount").textContent=`${$("prompt").value.length} / 500`;
+        navigate("studio"); location.hash="studio"; $("prompt").focus();
+      }
     }).catch(()=>lockWorkspace());
   </script>
+  <script src="/workspace-extras.js"></script>
 </body>
 </html>

@@ -1,41 +1,61 @@
+/**
+ * ============================================================================
+ * ROLE    : FirebaseAuthService - verifies Google sign-in
+ * LAYER   : Application Services (security)
+ *
+ * The browser signs in with Google through Firebase and sends the resulting ID
+ * token here. This class checks the token's signature with the Firebase Admin
+ * SDK, requires a VERIFIED email, and maps the Firebase identity (uid) onto our
+ * own user record. Session cookies are issued by SessionService, not here.
+ * ============================================================================
+ */
 import { existsSync, readFileSync } from "node:fs";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { DatabaseService } from "../persistence/DatabaseService";
 import { ForbiddenError, ServiceUnavailableError, UnauthorizedError } from "../domain/errors";
-import { Session, User } from "../domain/models";
+import { User } from "../domain/models";
+import { UserRole } from "../domain/enums";
 
-interface FirebaseAdminApp {
-  name: string;
-}
-
-interface FirebaseSessionClaims {
-  sub: "firebase";
-  userId: string;
+export interface VerifiedIdentity {
   uid: string;
-  exp: number;
+  email: string;
+  emailVerified: boolean;
+  name?: string;
 }
 
-/** Verifies Firebase ID tokens and creates WebCraft's own server-signed session. */
-export class FirebaseAuthService {
-  private readonly app: FirebaseAdminApp | null;
-  private initializationPromise: Promise<void> | null = null;
-  private authVerifier: ((idToken: string) => Promise<{ email?: string; uid: string }>) | null = null;
-  private readonly sessionSecret: string;
-  private readonly lifetimeSeconds = 8 * 60 * 60;
+/** Port used by InvitationService so tests can fake identity verification. */
+export interface IdentityVerifier {
+  verifyIdToken(idToken: unknown): Promise<VerifiedIdentity>;
+}
+
+type RawVerifier = (idToken: string) => Promise<{ email?: string; uid: string; emailVerified?: boolean; name?: string }>;
+
+export class FirebaseAuthService implements IdentityVerifier {
+  private readonly configured: boolean;
+  private initialization: Promise<void> | null = null;
+  private verifier: RawVerifier | null = null;
 
   constructor(
     private readonly db: DatabaseService,
     private readonly projectId: string | undefined,
     serviceAccountJson: string | undefined,
     serviceAccountFile: string | undefined = undefined,
-    sessionSecret = process.env.ADMIN_SESSION_SECRET ?? ""
+    /** Test seam: replace the Firebase Admin verifier. */
+    verifier?: RawVerifier,
+    /** true = a new verified Google account creates a new user; false = invitation only. */
+    private readonly allowSignup = true
   ) {
-    this.sessionSecret = sessionSecret;
-    this.app = this.initializeAdmin(serviceAccountJson, serviceAccountFile);
+    if (verifier) {
+      this.verifier = verifier;
+      this.configured = true;
+    } else {
+      this.configured = this.initializeAdmin(serviceAccountJson, serviceAccountFile);
+    }
   }
 
-  private initializeAdmin(serviceAccountJson: string | undefined, serviceAccountFile: string | undefined): FirebaseAdminApp | null {
-    if (!serviceAccountJson && !serviceAccountFile) return null;
+  get isConfigured(): boolean { return this.configured; }
+
+  private initializeAdmin(serviceAccountJson: string | undefined, serviceAccountFile: string | undefined): boolean {
+    if (!serviceAccountJson && !serviceAccountFile) return false;
     try {
       let credentials: Record<string, unknown>;
       if (serviceAccountFile) {
@@ -47,11 +67,11 @@ export class FirebaseAuthService {
       if (credentials.project_id && this.projectId && credentials.project_id !== this.projectId) {
         throw new Error("Firebase service-account project does not match FIREBASE_PROJECT_ID.");
       }
-      this.initializationPromise = this.initializeFirebaseModules(credentials);
-      return { name: "__firebase_admin_deferred__" };
+      this.initialization = this.initializeFirebaseModules(credentials);
+      return true;
     } catch (error) {
       console.error("[webcraft] Firebase Admin configuration is invalid:", (error as Error).message);
-      return null;
+      return false;
     }
   }
 
@@ -61,76 +81,64 @@ export class FirebaseAuthService {
         import("firebase-admin/app"),
         import("firebase-admin/auth"),
       ]);
-      const app = getApps()[0] ?? initializeApp({
-        credential: cert(credentials),
-        projectId: this.projectId,
-      });
-      this.authVerifier = async (idToken: string) => {
+      const app = getApps()[0] ?? initializeApp({ credential: cert(credentials), projectId: this.projectId });
+      this.verifier = async (idToken: string) => {
         const decoded = await getAuth(app).verifyIdToken(idToken);
-        return { email: decoded.email, uid: decoded.uid };
+        return { email: decoded.email, uid: decoded.uid, emailVerified: decoded.email_verified, name: decoded.name };
       };
     } catch (error) {
       console.error("[webcraft] Firebase Admin modules could not be initialized:", (error as Error).message);
     }
   }
 
-  async createSession(idToken: unknown): Promise<{ token: string; user: User }> {
-    if (!this.app) throw new ServiceUnavailableError("Firebase server authentication is not configured.");
-    if (typeof idToken !== "string" || !idToken) throw new UnauthorizedError("A Firebase ID token is required.");
-    if (this.initializationPromise) await this.initializationPromise;
-    if (!this.authVerifier) throw new ServiceUnavailableError("Firebase server authentication could not be initialized.");
-    let decoded: { email?: string; uid: string };
+  /** Verify a Firebase ID token. Throws if invalid, unverified or Firebase is not configured. */
+  async verifyIdToken(idToken: unknown): Promise<VerifiedIdentity> {
+    if (!this.configured) throw new ServiceUnavailableError("Google sign-in is not configured on this server.");
+    if (typeof idToken !== "string" || !idToken || idToken.length > 8192) throw new UnauthorizedError("A Google ID token is required.");
+    if (this.initialization) await this.initialization;
+    if (!this.verifier) throw new ServiceUnavailableError("Google sign-in could not be initialized.");
+    let decoded: Awaited<ReturnType<RawVerifier>>;
     try {
-      decoded = await this.authVerifier(idToken);
+      decoded = await this.verifier(idToken);
     } catch {
-      throw new UnauthorizedError("Firebase sign-in could not be verified.");
+      throw new UnauthorizedError("Google sign-in could not be verified.");
     }
-    if (!decoded.email) throw new ForbiddenError("A verified email address is required.");
-
-    const users = await this.db.findUserByEmail(decoded.email);
-    if (!users) throw new ForbiddenError("This Google account has not been invited.");
-
-    if (users.externalIdentityId && users.externalIdentityId !== decoded.uid) {
-      throw new ForbiddenError("This account is linked to a different Firebase identity.");
-    }
-    if (!users.externalIdentityId) {
-      await this.db.saveUser({ ...users, externalIdentityId: decoded.uid });
-    }
-
-    const claims: FirebaseSessionClaims = {
-      sub: "firebase",
-      userId: users.id,
-      uid: decoded.uid,
-      exp: Math.floor(Date.now() / 1000) + this.lifetimeSeconds,
-    };
-    const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
-    return { token: `${payload}.${this.sign(payload)}`, user: users };
+    if (!decoded.email) throw new ForbiddenError("A Google account with an email address is required.");
+    if (decoded.emailVerified !== true) throw new ForbiddenError("Your Google email address is not verified.");
+    return { uid: decoded.uid, email: decoded.email.toLowerCase(), emailVerified: true, name: decoded.name };
   }
 
-  async verifySession(token: string | undefined): Promise<Session | null> {
-    if (!token || this.sessionSecret.length < 32) return null;
-    const [payload, signature, extra] = token.split(".");
-    if (!payload || !signature || extra !== undefined) return null;
-    if (!this.constantTimeEqual(signature, this.sign(payload))) return null;
-    try {
-      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Partial<FirebaseSessionClaims>;
-      if (claims.sub !== "firebase" || typeof claims.userId !== "string" || typeof claims.uid !== "string" || typeof claims.exp !== "number") return null;
-      if (claims.exp <= Math.floor(Date.now() / 1000)) return null;
-      const user = await this.db.findUser(claims.userId);
-      if (!user || user.externalIdentityId !== claims.uid) return null;
-      return { userId: claims.userId };
-    } catch {
-      return null;
+  get signupOpen(): boolean { return this.allowSignup; }
+
+  /**
+   * Sign in with Google. A verified email that has no account yet becomes a new
+   * STANDARD_USER (when sign-up is open). The administrator account only ever
+   * signs in with its password, and suspended accounts are refused.
+   */
+  async signIn(idToken: unknown): Promise<{ user: User; created: boolean }> {
+    const identity = await this.verifyIdToken(idToken);
+    let user = await this.db.findUserByEmail(identity.email);
+    if (!user) {
+      if (!this.allowSignup) throw new ForbiddenError("New sign-ups are closed. Ask the administrator for an invitation.");
+      const name = (identity.name?.trim() || identity.email.split("@")[0]).slice(0, 80);
+      try {
+        user = await this.db.saveUser({
+          name, email: identity.email, role: UserRole.STANDARD_USER, externalIdentityId: identity.uid,
+          dataRetention: "USER_CONTROLLED", createdAt: new Date(),
+        });
+        return { user, created: true };
+      } catch (error) {
+        // Two first sign-ins racing: the other request created the account, so continue as a normal sign-in.
+        user = await this.db.findUserByEmail(identity.email);
+        if (!user) throw error;
+      }
     }
-  }
-
-  private sign(payload: string): string {
-    return createHmac("sha256", this.sessionSecret).update(payload).digest("base64url");
-  }
-
-  private constantTimeEqual(left: string, right: string): boolean {
-    const leftHash = createHash("sha256").update(left).digest();
-    const rightHash = createHash("sha256").update(right).digest();
-    return timingSafeEqual(leftHash, rightHash);
+    if (user.role === UserRole.PLATFORM_ADMIN) throw new ForbiddenError("The administrator signs in with email and password, not Google.");
+    if (user.disabledAt) throw new ForbiddenError("This account has been suspended. Contact the administrator.");
+    if (user.externalIdentityId && user.externalIdentityId !== identity.uid) {
+      throw new ForbiddenError("This account is linked to a different Google identity.");
+    }
+    if (!user.externalIdentityId) user = await this.db.saveUser({ ...user, externalIdentityId: identity.uid });
+    return { user, created: false };
   }
 }

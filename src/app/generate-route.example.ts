@@ -4,7 +4,7 @@
  *
  * Shows how the outermost layer uses the system: it talks ONLY to the Facades
  * (GenerationService, TemplateService). It never imports the Gemini SDK,
- * MongoDB, PromptBuilder or any renderer - that is the point of the Facade.
+ * the database, PromptBuilder or any renderer - that is the point of the Facade.
  *
  * Flow: authenticate -> generate spec (AI) -> save as template -> respond.
  * ============================================================================
