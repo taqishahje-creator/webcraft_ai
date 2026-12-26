@@ -3,7 +3,7 @@
  * LAYER   : Domain Model
  * PURPOSE : Domain-specific exceptions.
  *
- * WHY: Infrastructure code (Gemini SDK, MongoDB driver) throws vendor-specific
+ * WHY: Infrastructure code (Gemini SDK, database driver) throws vendor-specific
  * errors. Adapters/Repositories translate those into the types below so the
  * rest of the system (and API routes) never depend on vendor error shapes.
  * Each error carries a stable `code` that the API layer maps to an HTTP status.
@@ -33,3 +33,7 @@ export class UnauthorizedError extends DomainError { constructor(m: string) { su
 export class ForbiddenError extends DomainError { constructor(m: string) { super(m, "FORBIDDEN"); } }
 /** A real external service is not configured or unavailable. -> HTTP 503 */
 export class ServiceUnavailableError extends DomainError { constructor(m: string) { super(m, "SERVICE_UNAVAILABLE"); } }
+/** The caller used up their allowance (generation credits). -> HTTP 402 */
+export class QuotaExceededError extends DomainError { constructor(m: string) { super(m, "QUOTA_EXCEEDED"); } }
+/** Too many requests in a time window. -> HTTP 429 */
+export class RateLimitError extends DomainError { constructor(m: string) { super(m, "RATE_LIMIT"); } }

@@ -30,7 +30,8 @@ export class AuthService {
     if (!session) throw new UnauthorizedError("Not authenticated.");
     const user = await this.db.findUser(session.userId);
     if (!user) throw new UnauthorizedError("User no longer exists.");
-    return session;
+    if (user.disabledAt) throw new UnauthorizedError("This account has been suspended.");
+    return { ...session, role: user.role };
   }
 
   /** @throws ForbiddenError unless the session user owns the template */

@@ -5,12 +5,12 @@
  *
  * PARTICIPANTS
  *   Repository (contract)     -> DatabaseService         (this interface)
- *   Repository implementation -> MongoDatabaseService
+ *   Repository implementation -> PostgresDatabaseService, InMemoryDatabaseService
  *   Clients                   -> TemplateService, AuthService, EmbedService
  *
  * INTENT: mediate between the domain and data-mapping layers with a
  * collection-like interface. Business code asks for domain objects and never
- * sees collection names, indexes, queries or the MongoDB driver.
+ * sees table names, indexes, SQL or the database driver.
  *
  * MANAGEMENT RULES (guide 3.5)
  *   - Data-access only: NO business rules or validation.
@@ -19,7 +19,10 @@
  *   - If it grows, split into UserRepository + TemplateRepository.
  * ============================================================================
  */
-import { Invitation, RequirementItem, RequirementsProject, Template, TemplateVersion, UsageSummary, User } from "../domain/models";
+import {
+  AuthSession, Deployment, EmbeddingKind, EmbeddingMatch, EmbeddingRecord, GenerationRecord, Invitation,
+  RequirementItem, RequirementsProject, Site, Template, TemplateVersion, UsageSummary, User, UserSummary,
+} from "../domain/models";
 
 export interface DatabaseService {
   /** Open the connection and prepare indexes. Call once at start-up. */
@@ -30,7 +33,23 @@ export interface DatabaseService {
   /** Create a user and return it with its generated id. */
   saveUser(user: Omit<User, "id"> | User): Promise<User>;
   findUserByEmail(email: string): Promise<User | null>;
+  /** Remove the user and everything they own (templates, history, sites, sessions...). */
   deleteUserData(userId: string): Promise<void>;
+  countUsers(): Promise<number>;
+  /** Every user with activity counters, newest first (administrator view). */
+  listUserSummaries(): Promise<UserSummary[]>;
+
+  // ----- login sessions (server-side, revocable) -----
+  saveAuthSession(session: Omit<AuthSession, "id">): Promise<AuthSession>;
+  findAuthSessionByTokenHash(tokenHash: string): Promise<AuthSession | null>;
+  touchAuthSession(id: string, lastSeenAt: Date): Promise<void>;
+  deleteAuthSession(id: string): Promise<void>;
+  deleteAuthSessionsForUser(userId: string): Promise<number>;
+  deleteExpiredAuthSessions(now: Date): Promise<number>;
+
+  // ----- shared rate limiting (works across server instances) -----
+  /** Count one hit for `key` inside a fixed window and return the new count. */
+  incrementRateLimit(key: string, windowMs: number): Promise<{ count: number; resetAt: Date }>;
 
   // ----- invitations -----
   saveInvitation(invitation: Omit<Invitation, "id"> | Invitation): Promise<Invitation>;
@@ -62,6 +81,34 @@ export interface DatabaseService {
   // ----- template history -----
   saveTemplateVersion(version: Omit<TemplateVersion, "id">): Promise<TemplateVersion>;
   countVersions(templateId: string): Promise<number>;
+
+  // ----- generation history -----
+  saveGeneration(record: Omit<GenerationRecord, "id">): Promise<GenerationRecord>;
+  findGeneration(id: string): Promise<GenerationRecord | null>;
+  listGenerations(userId: string, limit: number, offset: number): Promise<GenerationRecord[]>;
+  /** Link a history row to the template it was saved as. */
+  attachGenerationToTemplate(generationId: string, userId: string, templateId: string): Promise<boolean>;
+  deleteGeneration(id: string, userId: string): Promise<boolean>;
+
+  // ----- linked websites and deployments -----
+  saveSite(site: Omit<Site, "id"> | Site): Promise<Site>;
+  findSite(id: string): Promise<Site | null>;
+  findSiteByKey(siteKey: string): Promise<Site | null>;
+  findSiteByDomain(domain: string): Promise<Site | null>;
+  listSites(ownerId: string): Promise<Site[]>;
+  deleteSite(id: string): Promise<boolean>;
+  saveDeployment(deployment: Omit<Deployment, "id"> | Deployment): Promise<Deployment>;
+  findDeployment(id: string): Promise<Deployment | null>;
+  listDeployments(siteId: string): Promise<Deployment[]>;
+  deleteDeployment(id: string): Promise<boolean>;
+
+  // ----- embeddings (vector search) -----
+  upsertEmbedding(record: EmbeddingRecord): Promise<void>;
+  /** Nearest rows by cosine similarity. TEMPLATE rows are only returned for `userId`. */
+  searchEmbeddings(vector: number[], options: { kinds: EmbeddingKind[]; model: string; userId?: string; limit: number }): Promise<EmbeddingMatch[]>;
+  /** content hash per ref id, used to skip re-embedding unchanged seed data. */
+  listEmbeddingHashes(kind: EmbeddingKind): Promise<Map<string, string>>;
+  deleteEmbedding(kind: EmbeddingKind, refId: string): Promise<void>;
 
   // ----- generation usage -----
   recordUsage(userId: string, inputTokens: number, outputTokens: number, credits: number): Promise<void>;

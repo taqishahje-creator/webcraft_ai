@@ -58,20 +58,40 @@ export class ComponentTypeRouter {
         brand: { type: "string" }, title: { type: "string" }, subtitle: { type: "string" }, ctaLabel: { type: "string" },
         visualStyle: { type: "string", enum: ["STANDARD", "GLASS", "EDITORIAL", "BRUTALIST", "AURORA"] },
         backgroundPattern: { type: "string", enum: ["NONE", "STRIPES", "GRID", "DOTS"] },
-        imageUrl: { type: "string" }, navLinks: { type: "array", items: { type: "object" } },
+        eyebrow: { type: "string" }, secondaryCtaLabel: { type: "string" },
+        heroLayout: { type: "string", enum: ["SPLIT", "CENTERED"] },
+        imageUrl: { type: "string" },
+        navLinks: { type: "array", items: { type: "object", properties: { label: { type: "string" }, href: { type: "string" } } } },
+        stats: { type: "array", items: { type: "object", properties: { value: { type: "string" }, label: { type: "string" } } } },
+        pricingTitle: { type: "string" },
+        pricing: { type: "array", items: { type: "object", properties: {
+          name: { type: "string" }, price: { type: "string" }, period: { type: "string" }, highlighted: { type: "boolean" },
+          ctaLabel: { type: "string" }, features: { type: "array", items: { type: "string" } },
+        } } },
+        testimonialsTitle: { type: "string" },
+        testimonials: { type: "array", items: { type: "object", properties: {
+          quote: { type: "string" }, author: { type: "string" }, role: { type: "string" },
+        } } },
+        faqTitle: { type: "string" },
+        faq: { type: "array", items: { type: "object", properties: { question: { type: "string" }, answer: { type: "string" } } } },
+        footerNote: { type: "string" },
+        footerLinks: { type: "array", items: { type: "object", properties: { label: { type: "string" }, href: { type: "string" } } } },
         gallery: { type: "array", items: { type: "object", properties: {
           title: { type: "string" }, description: { type: "string" }, imageUrl: { type: "string" },
         } } },
         sections: { type: "array", items: { type: "object", properties: {
           kicker: { type: "string" }, title: { type: "string" }, body: { type: "string" },
           cardTitle: { type: "string" }, cardBody: { type: "string" }, imageUrl: { type: "string" },
+          layout: { type: "string", enum: ["SPLIT", "REVERSE", "CENTERED"] },
         } } },
       },
     }),
     [ComponentType.FORM]: envelope({
       type: "object",
       properties: {
-        title: { type: "string" }, subtitle: { type: "string" }, fields: { type: "array", items: { type: "object" } },
+        title: { type: "string" }, subtitle: { type: "string" }, fields: { type: "array", items: { type: "object", properties: {
+          name: { type: "string" }, label: { type: "string" }, type: { type: "string" }, required: { type: "boolean" },
+        } } },
         submitLabel: { type: "string" }, secondaryLabel: { type: "string" }, mode: { type: "string" },
       },
     }),
@@ -85,7 +105,7 @@ export class ComponentTypeRouter {
     }),
     [ComponentType.NAVBAR]: envelope({
       type: "object",
-      properties: { brand: { type: "string" }, links: { type: "array", items: { type: "object" } } },
+      properties: { brand: { type: "string" }, links: { type: "array", items: { type: "object", properties: { label: { type: "string" }, href: { type: "string" } } } } },
     }),
     [ComponentType.THEME]: envelope({ type: "object", properties: { tokens: { type: "object" } } }),
     [ComponentType.ANIMATION]: envelope({

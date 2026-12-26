@@ -1,94 +1,109 @@
 # Web-Craft AI: Setup, Secrets and Safe Running
 
 ## 1. Requirements
-- Node.js 18 or newer (check with `node -v`), npm, and optionally git.
-- NO database and NO API key are required to run. Both are optional upgrades.
+- **Docker** (recommended): Docker Desktop or Docker Engine with Compose v2. Nothing else to install.
+- Or **Node.js 20+** and a PostgreSQL 14+ server with the `pgvector` extension.
+- No database and no API key are needed to *try* the app: it falls back to an in-memory database, an offline mock AI and local embeddings.
 
-## 2. Configure the admin and run
-```bash
-unzip webcraft-ai.zip && cd webcraft-ai
-npm install
-npm test
-npm run dev         # open http://localhost:3000
-```
-Set the required admin credentials and session key in `.env` before starting. The app uses the offline mock AI and an in-memory database by default (data disappears when you stop the server).
-
-## 3. What goes in `.env`
+## 2. Run with Docker (app + PostgreSQL + pgvector)
 ```bash
 cp .env.example .env      # Windows PowerShell: copy .env.example .env
+# edit .env: set ADMIN_EMAIL, ADMIN_PASSWORD and POSTGRES_PASSWORD (letters and digits only)
+docker compose up --build
 ```
-Set the three required `ADMIN_*` values before starting the server. The example file intentionally contains no credentials.
+Open <http://localhost:3000> (set `APP_PORT` to change it). On plain `http://localhost` also set `COOKIE_SECURE=false`, because `NODE_ENV=production` (the compose default) makes cookies HTTPS-only.
+
+Useful commands:
+| Command | What it does |
+|---|---|
+| `docker compose up -d --build` | start in the background (rebuild after code changes) |
+| `docker compose logs -f app` | follow the app log (look for `database=PostgreSQL`) |
+| `docker compose exec db psql -U webcraft` | open a SQL shell |
+| `docker compose down` | stop; **data stays** in the `pgdata` volume |
+| `docker compose down -v` | stop **and delete all data** |
+
+The schema is created and upgraded automatically at start-up (`src/persistence/migrations.ts`).
+
+## 3. Run without Docker
+```bash
+npm install
+cp .env.example .env     # set ADMIN_EMAIL and ADMIN_PASSWORD; optionally DATABASE_URL
+npm run db:check         # only if DATABASE_URL is set: connects and applies migrations
+npm run dev              # http://localhost:3000
+npm test
+```
+Without `DATABASE_URL` data lives in memory and disappears when the server stops.
+
+## 4. Environment variables (see `.env.example`)
 | Variable | Needed? | What it does |
 |---|---|---|
-| `ADMIN_EMAIL` | required | Email for the only administrator account. |
-| `ADMIN_PASSWORD` | required | Password for the only administrator account. There is no public registration. |
-| `ADMIN_SESSION_SECRET` | required | Random signing key, at least 32 characters; protects 8-hour HttpOnly sessions. |
-| `GEMINI_API_KEY` | optional | Real AI. Create a key at https://aistudio.google.com -> "Get API key". Empty = mock AI. |
-| `GEMINI_MODEL` | optional | Default `gemini-2.5-flash`. Change if Google retires the name. |
-| `MONGODB_URI` | optional | Real database. Empty = in-memory. |
-| `PORT` / `HOST` | optional | Default `3000` and `127.0.0.1` (this computer only). |
-| `GENERATE_LIMIT_PER_MIN` | optional | Per-IP cap on AI calls (default 10). |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | **required** | The single platform administrator. Use a hash for deployments: `npm run hash-password -- "long password"` and paste the `scrypt$...` value. |
+| `DATABASE_URL` | recommended | `postgres://user:pass@host:5432/db`. Empty = in-memory. Needs the `vector` extension. |
+| `POSTGRES_PASSWORD` | Docker only | Password for the bundled database. |
+| `GEMINI_API_KEY` | optional | Real AI **and** real semantic embeddings. Empty = mock AI + local lexical embeddings. |
+| `GENERATION_REFINE` | optional | `true` adds a second critique-and-improve AI pass (better output, about twice the tokens). |
+| `FIREBASE_*` | for Google sign-in | `FIREBASE_PROJECT_ID` and a service account (`FIREBASE_SERVICE_ACCOUNT_JSON` or `_FILE`). The web config is in `public/firebase-config.js`. |
+| `MAILJET_*` | optional | Sends invitation emails. Without it the admin copies the invitation link from the UI. |
+| `APP_BASE_URL` | production | Public URL used in invitation links and website snippets. |
+| `TRUST_PROXY` | behind a proxy | Number of proxies in front of the app, so per-IP limits see real clients (Vercel: automatic). |
+| `USER_CREDIT_LIMIT` | optional | Lifetime generation credits per standard user (0 = unlimited). |
+| `ALLOW_SIGNUP` | optional | `true` (default): anyone with a verified Google account gets an account automatically on first sign-in. `false`: invitation only. |
+| `ALLOW_LOCAL_SITES` | optional | `true` (default): users can link sites running on their own computer (`localhost:5173`) with no verification, for building and testing. `false` disables it. |
+| `COOKIE_SECURE` | optional | Defaults to true in production. `false` only for plain-HTTP localhost. |
 
-### Getting a MongoDB (pick one)
-- **Atlas (free, cloud):** create a free M0 cluster at mongodb.com/atlas -> Database Access: add a user with a strong password -> Network Access: add your IP -> Connect -> Drivers -> copy the URI and replace `<password>`. It looks like `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/`.
-- **Local:** install MongoDB Community, then use `mongodb://localhost:27017`.
-- If the password has special characters (`@ : / ?`), URL-encode them.
-- The app creates its own collections and indexes on first start. You do not create tables.
+## 5. Accounts, Google sign-in and user management
+- **Sign-in page**: `/signin`. Everyone uses **Continue with Google**. The first time a Google account signs in, a new user is created automatically (set `ALLOW_SIGNUP=false` to make the app invitation-only instead).
+- **Administrator**: signs in on the same page under *Administrator sign-in* with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The admin account never uses Google.
+- **Users page** (administrator only): list of everyone with their activity, **Suspend / Reactivate** (suspending signs the user out everywhere) and **Delete** (removes the user and all their data).
+- **My account** (everyone): profile, usage, *sign out on all devices*, and *download my data and delete my account*.
+- **Invitations** (only shown when `ALLOW_SIGNUP=false`): the administrator invites a Google email; the invitee opens `/invite/<token>` and signs in with that same account.
 
-After editing `.env`, restart the server. The startup log shows what was picked:
-`[webcraft] database=MongoDB  ai=Gemini`
+Firebase setup: create a Firebase project, enable **Google** under Authentication > Sign-in method, make sure your domain is listed under Authentication > Settings > Authorized domains (`localhost` is there by default), put the web app config in `public/firebase-config.js`, and create a service account key for the server (`FIREBASE_SERVICE_ACCOUNT_FILE`, mounted into the container by `docker-compose.yml` from `firebase-service-account.json`). Never commit that key.
 
-## 4. Keeping secrets out of git
-`.gitignore` excludes `.env` and other environment files while keeping the safe `.env.example`. From the project root, verify before your first commit:
-```bash
-git init --initial-branch=main
-```
-In Windows PowerShell, check that the local file is ignored and the example remains available:
-```powershell
-git check-ignore -v .env
-git status --short
-git add .
-git status --short
-git ls-files | Select-String '(^|/)\.env($|\.)'
-```
-The final command should list `.env.example` only, never `.env` or other private environment files. Review the staged files, then create the first commit and add your hosting remote when ready:
-```powershell
-git commit -m "Initial project import"
-git remote add origin <repository-url>
-git push -u origin main
-```
-**If a key was ever committed or pushed:** deleting the file is NOT enough because it stays in history. Revoke or rotate the key immediately (Google AI Studio for Gemini; Atlas for the DB user), then create a new one.
+## 6. Putting a design on your own website
+1. **My websites -> Link a website**, enter `yourcompany.com`.
+2. Prove ownership with **either** a DNS TXT record (`_webcraft.yourcompany.com`) **or** a `<meta name="webcraft-site-verification">` tag on your home page, then click **Verify now**.
+3. Paste the one-line snippet into your site once:
+   `<script async src="https://YOUR-APP/loader.js" data-site="wc_..."></script>`
+4. Pick a saved design and describe where it goes ("right below the header", "above the footer", "inside #pricing"). The placement is turned into CSS selectors (using your page's real structure when a Gemini key is set) and can be edited by hand. Choose which pages it appears on (`*`, `/`, `/blog/*`).
 
-Rules of thumb:
-- Put real secrets only in `.env` (local) or your host's environment-variable settings (deployment).
-- Never paste keys into code, README, screenshots, or chat.
-- Gemini keys: restrict usage / set a spending cap in Google Cloud where possible.
-- Atlas: use a dedicated DB user with a least-privilege role on one database, and never allow `0.0.0.0/0` in Network Access in production.
+**Sites on your own computer:** enter `localhost:5173` (your dev server's address and port) instead of a domain. It is linked instantly with no verification, and the snippet points at this app's address (for example `http://localhost:3000/loader.js`). Paste it into your local site, reload, and your design appears where you placed it; edits you make in WebCraft show up on the next reload. This works only while both your site and WebCraft run on the same computer. For a live site you need a public address for WebCraft plus a verified domain.
 
-## 5. What is already safe by default
-- Server listens on `127.0.0.1` only, so other devices on your network cannot reach it.
-- AI route is rate-limited per IP; request bodies are capped at 100 KB.
-- AI output is HTML-escaped by the renderers before display (XSS protection); previews run in a sandboxed iframe.
-- Admin login is rate-limited and uses a signed, HttpOnly, SameSite=Strict cookie. There is no dev-login or registration endpoint.
-- Every route except `/api/embed/:id` requires a logged-in user; ownership is checked on every template action; embed only serves PUBLISHED + PUBLIC templates.
+The design is shown in a sandboxed iframe, only on your verified domain. Edits you make in WebCraft appear on your site automatically.
 
-## 6. Before putting it on the internet (NOT ready as-is)
-1. Use a stronger unique admin password and signing secret before deployment; never use the development credentials on a public server.
-2. Set `NODE_ENV=production` and `HOST=0.0.0.0` only behind HTTPS (reverse proxy or a platform such as Render/Railway/Fly).
-3. Limit embed origins: in `src/container.ts` change `new EmbedService(db, preview)` to pass an allow-list, e.g. `["https://yoursite.com"]`.
-4. Use a shared rate-limit store (Redis) if you run more than one server instance.
-5. Keep `npm audit` clean and keep dependencies updated.
-6. For Vercel's Node runtime, keep TypeScript output set to CommonJS in `tsconfig.json`; do not add `"type": "module"` to `package.json` without also configuring an ESM-compatible build.
+## 7. How the AI gets better at your requests
+- **Design library** (`src/ai/designLibrary.ts`): hand-written, production-quality examples across every output type. They are embedded and stored in PostgreSQL (pgvector).
+- **Retrieval**: for each prompt the closest examples (and *your own* saved designs) are retrieved and given to the model as references, so output follows a high quality bar.
+- **Richer pages**: stats, pricing, testimonials, FAQ, layout variants and footer links.
+- **Optional refine pass** (`GENERATION_REFINE=true`).
+To teach it more, add entries to `designLibrary.ts`; they are re-embedded automatically at the next start. If you change embedding provider (for example by adding `GEMINI_API_KEY`) the library is re-embedded automatically; previously saved personal designs are used again after they are next saved.
 
-## 7. Troubleshooting
+## 8. Security defaults
+- Server-side revocable sessions (random token in an HttpOnly, SameSite=Strict cookie; only its hash is stored). Sign-out really ends the session.
+- Admin password can be a scrypt hash; login is throttled per IP and per account using a shared database counter (works across instances).
+- Invitations (when sign-up is closed) require proof of the invited Google email, are single-use and expire. Suspended users are refused at sign-in and their sessions are ended.
+- Strict Content-Security-Policy, HSTS (production), clickjacking protection, CSRF origin check, request size limits.
+- Generated designs are escaped by the renderers, previewed in sandboxed iframes, and delivered with a locked-down CSP.
+- Website ownership checks fetch user-supplied URLs through an SSRF-safe client (HTTPS only, private/loopback addresses refused at connection time).
+- CSV exports neutralise spreadsheet formulas.
+- Keep secrets only in `.env` (local) or your host's settings. **If a key was ever committed, revoke it** - deleting the file does not remove it from git history.
+
+## 9. Before going live
+1. Set `NODE_ENV=production`, `APP_BASE_URL`, a hashed `ADMIN_PASSWORD`, a strong `POSTGRES_PASSWORD`/`DATABASE_URL`, and serve behind HTTPS.
+2. Do not publish the database port (remove the `ports:` entry of `db` in `docker-compose.yml`).
+3. Configure Firebase (authorised domains) and Mailjet (verified sender domain).
+4. Set `USER_CREDIT_LIMIT` if you pay for Gemini usage.
+5. Back up the `pgdata` volume (or your managed database).
+6. Vercel: set the same variables, use a managed Postgres with pgvector (Neon, Supabase), keep `DATABASE_MAX_CONNECTIONS` small. Vercel limits request bodies to about 4.5 MB, so set `MAX_UPLOAD_BYTES` below that for document uploads.
+
+## 10. Troubleshooting
 | Symptom | Fix |
 |---|---|
-| `Cannot find module` | run `npm install` |
-| Port already used | set `PORT=3001` in `.env` |
-| `AIProviderError: Gemini request failed` | check the key, model name, quota/billing; the message is in the server log |
-| Mongo connection error / timeout | check URI, password encoding, Atlas Network Access (your IP) |
-| Admin session expires | Sign in again; sessions expire after eight hours. |
-| 429 Too many requests | raise `GENERATE_LIMIT_PER_MIN` or wait a minute |
-
-## 8. Project map
-See `README.md` (pattern -> class table, HTTP API). `demo/webcraft-demo.html` is a standalone offline demo: just double-click it.
+| `POSTGRES_PASSWORD` error from compose | set it in `.env` |
+| `pgvector extension is required` | use the `pgvector/pgvector` image or run `CREATE EXTENSION vector;` as a superuser |
+| Cannot log in on `http://localhost` with Docker | set `COOKIE_SECURE=false` |
+| `New sign-ups are closed` | `ALLOW_SIGNUP=false` is set: invite that email, or set it to `true` |
+| `Google sign-in is not configured` | set `FIREBASE_PROJECT_ID` and a service account |
+| `AIProviderError: Gemini request failed` | check key, model name, quota |
+| 429 Too many requests | wait for the window or raise `GENERATE_LIMIT_PER_MIN` |
+| Site verification keeps failing | DNS can take minutes; the meta tag must be in the home page HTML itself (not injected by JavaScript) |

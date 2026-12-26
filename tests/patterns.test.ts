@@ -273,14 +273,17 @@ test("Theme renderer previews validated tokens and ignores unsafe token values",
   assert.doesNotMatch(html, /<script>|alert\(1\)|#f00;/);
 });
 
-test("Admin authentication issues signed expiring sessions for the configured account only", () => {
-  const auth = new AdminAuthService("admin@example.com", "admin-password", "s".repeat(40), 60);
-  const now = 1_000_000;
-  const token = auth.authenticate(" ADMIN@example.com ", "admin-password", now);
-  assert.ok(token);
-  assert.equal(auth.isValidSession(token, now), true);
-  assert.equal(auth.isValidSession(token, now + 61_000), false);
-  assert.equal(auth.authenticate("other@example.com", "admin-password", now), null);
-  assert.equal(auth.authenticate("admin@example.com", "wrong-password", now), null);
-  assert.equal(auth.isValidSession(`${token}.tampered`, now), false);
+test("Admin credentials: case-insensitive email, exact password, scrypt hashes supported", () => {
+  const plain = new AdminAuthService("admin@example.com", "admin-password");
+  assert.equal(plain.verifyCredentials(" ADMIN@example.com ", "admin-password"), true);
+  assert.equal(plain.verifyCredentials("other@example.com", "admin-password"), false);
+  assert.equal(plain.verifyCredentials("admin@example.com", "wrong-password"), false);
+  assert.equal(plain.verifyCredentials(undefined, undefined), false);
+
+  const hash = AdminAuthService.hashPassword("a-long-admin-password");
+  assert.match(hash, /^scrypt\$/);
+  const hashed = new AdminAuthService("admin@example.com", hash);
+  assert.equal(hashed.verifyCredentials("admin@example.com", "a-long-admin-password"), true);
+  assert.equal(hashed.verifyCredentials("admin@example.com", "a-long-admin-passwor"), false);
+  assert.throws(() => new AdminAuthService("", "x"));
 });

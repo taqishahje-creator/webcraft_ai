@@ -24,7 +24,7 @@ const startServer = async (): Promise<{ child: ChildProcessWithoutNullStreams; b
       ADMIN_PASSWORD: "test-password",
       ADMIN_SESSION_SECRET: "test-session-secret-with-at-least-32-characters",
       GEMINI_API_KEY: "",
-      MONGODB_URI: "",
+      DATABASE_URL: "",
       GENERATE_LIMIT_PER_MIN: "30",
     },
     stdio: ["pipe", "pipe", "pipe"],
@@ -81,7 +81,7 @@ test("HTTP black-box: auth, generation, template lifecycle, public catalog, and 
   assert.equal(login.status, 200);
   assert.match(login.headers.get("set-cookie") ?? "", /HttpOnly/);
   const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
-  assert.ok(cookie.startsWith("wc_admin_session="));
+  assert.ok(cookie.startsWith("wc_session="));
   assert.equal((await login.json()).authenticated, true);
 
   const session = await call("/api/admin/session", { headers: { Cookie: cookie } });
@@ -160,6 +160,8 @@ test("HTTP black-box: auth, generation, template lifecycle, public catalog, and 
     outputTokens: result.usage.outputTokens,
     generations: 1,
     creditsUsed: 1,
+    creditLimit: null,
+    creditsRemaining: null,
   });
 
   const updated = await call(`/api/templates/${template.id}`, {

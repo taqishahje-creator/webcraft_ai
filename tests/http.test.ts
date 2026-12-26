@@ -3,6 +3,9 @@ import { spawn, ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import test from "node:test";
 
+/** Drop a volatile field (e.g. a timestamp) before comparing a JSON payload. */
+const without = (value: Record<string, unknown>, key: string) => { const { [key]: _ignored, ...rest } = value; return rest; };
+
 const ADMIN_EMAIL = "testing@example.com";
 const ADMIN_PASSWORD = "test-password";
 const ADMIN_SESSION_SECRET = "test-session-secret-with-more-than-32-characters";
@@ -30,7 +33,7 @@ async function startServer(port: number): Promise<{ child: ChildProcess; output:
       ADMIN_PASSWORD,
       ADMIN_SESSION_SECRET,
       GEMINI_API_KEY: "",
-      MONGODB_URI: "",
+      DATABASE_URL: "",
       NODE_ENV: "test",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -114,15 +117,15 @@ test("HTTP API black-box regression suite", async (t) => {
       body: JSON.stringify({ email: ` ${ADMIN_EMAIL.toUpperCase()} `, password: ADMIN_PASSWORD }),
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { authenticated: true, email: ADMIN_EMAIL });
+    assert.deepEqual(without(await response.json(), "createdAt"), { authenticated: true, email: ADMIN_EMAIL, name: "WebCraft Admin", role: "PLATFORM_ADMIN" });
     const setCookie = response.headers.get("set-cookie") ?? "";
-    assert.match(setCookie, /wc_admin_session=/);
+    assert.match(setCookie, /wc_session=/);
     assert.match(setCookie, /HttpOnly/i);
     assert.match(setCookie, /SameSite=Strict/i);
     cookie = setCookie.split(";")[0];
     const session = await request("/api/admin/session", { headers: { Cookie: cookie } });
     assert.equal(session.status, 200);
-    assert.deepEqual(await session.json(), { authenticated: true, email: ADMIN_EMAIL });
+    assert.deepEqual(without(await session.json(), "createdAt"), { authenticated: true, email: ADMIN_EMAIL, name: "WebCraft Admin", role: "PLATFORM_ADMIN" });
   });
 
   await t.test("invalid generation input maps to a 400 validation response", async () => {

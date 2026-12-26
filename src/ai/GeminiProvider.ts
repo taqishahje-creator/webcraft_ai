@@ -33,7 +33,7 @@ export class GeminiProvider implements AIProvider {
    * @param apiKey Gemini API key (injected from the composition root, never hard-coded)
    * @param model  Gemini model id (diagram attribute `- model : String`)
    */
-  constructor(apiKey: string, private readonly model: string = "gemini-2.5-flash") {
+  constructor(apiKey: string, private readonly model: string = "gemini-3.5-flash-lite") {
     this.client = new GoogleGenAI({ apiKey });
   }
 
@@ -50,6 +50,7 @@ export class GeminiProvider implements AIProvider {
         contents: prompt,
         config: {
           responseMimeType: "application/json", // force JSON output
+          maxOutputTokens: 12288, // a complete page needs well under this; stops a runaway answer
           // responseJsonSchema accepts standard JSON Schema (the older responseSchema
           // is stricter about shapes such as untyped nested objects).
           responseJsonSchema: schema,

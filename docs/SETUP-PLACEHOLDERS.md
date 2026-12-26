@@ -1,3 +1,5 @@
+> **Note:** the database section of this file (MongoDB Atlas) is superseded. The app now uses PostgreSQL with pgvector (`DATABASE_URL`); see SETUP.md. Firebase and Mailjet sections still apply.
+
 # WebCraft AI — Real Data and Service Placeholders
 
 Replace every `{{...}}` value below before production. Do not commit real secrets.

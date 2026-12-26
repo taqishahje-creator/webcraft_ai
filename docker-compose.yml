@@ -1,0 +1,46 @@
+# WebCraft AI - app + PostgreSQL (pgvector).
+#   1. cp .env.example .env   and fill in the values (see SETUP.md)
+#   2. docker compose up --build
+#   3. open http://localhost:3000
+name: webcraft
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: webcraft
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (use letters and digits only)}
+      POSTGRES_DB: webcraft
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Published on localhost only, so you can inspect it with psql; remove for production.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webcraft -d webcraft"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://webcraft:${POSTGRES_PASSWORD}@db:5432/webcraft
+      HOST: 0.0.0.0
+      PORT: "3000"
+      NODE_ENV: ${NODE_ENV:-production}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    # Firebase service account key (secret, git-ignored). Needed for Google sign-in.
+    # Set FIREBASE_SERVICE_ACCOUNT_FILE=/run/secrets/firebase.json in .env.
+    volumes:
+      - ./firebase-service-account.json:/run/secrets/firebase.json:ro
+
+volumes:
+  pgdata:
